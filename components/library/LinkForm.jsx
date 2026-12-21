@@ -1,37 +1,101 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useDraft } from '../../hooks/usePreview'
 import { normalize, parseTags } from '../../utils/links'
-import LinkInfo from './LinkInfo'
+import Icon from '../Icon'
+import { CollectionIcon } from './Navigation'
+import LinkPreview from './LinkPreview'
+import '../../styles/link-form.css'
+
+function TagEditor({ links, tags, setTags }) {
+  const selected = parseTags(tags)
+  const recent = [...new Set(links.flatMap((link) => link.tags))]
+    .filter((tag) => !selected.includes(tag))
+    .slice(0, 5)
+  return (
+    <>
+      <input
+        aria-label="Tags"
+        autoFocus
+        value={tags}
+        onChange={(event) => setTags(event.target.value)}
+        placeholder="Separate tags with commas"
+      />
+      {recent.length > 0 && (
+        <div className="tag-suggestions">
+          {recent.map((tag) => (
+            <button key={tag} type="button" onClick={() => setTags([...selected, tag].join(', '))}>
+              <Icon name="plus" />
+              {tag}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
 
 export default function LinkForm({
   item,
   collectionId,
   defaultCollection,
   collections,
+  links,
   change,
   close,
   busy,
+  error,
   setError,
   base,
 }) {
   const [address, setAddress] = useState(item?.url || '')
+  const [title, setTitle] = useState(item?.title || '')
+  const [notes, setNotes] = useState(item?.notes || '')
+  const [tags, setTags] = useState(item?.tags.join(', ') || '')
+  const [groupId, setGroupId] = useState(item ? item.collection_id : collectionId || defaultCollection)
+  const [panel, setPanel] = useState('')
+  const input = useRef(null)
   const url = normalize(address)
   const unchanged = url === item?.url
   const draft = useDraft(unchanged ? null : url)
   const navigate = useNavigate()
+  const group = collections.find((entry) => entry.id === groupId)
+  const tagCount = parseTags(tags).length
+  const options = [
+    ['collection', 'folder', group?.name || 'Collection'],
+    ['tags', 'tag', tagCount ? 'Tags (' + tagCount + ')' : 'Tags'],
+    ['notes', 'note', notes.trim() ? 'Edit note' : 'Note'],
+  ]
+
+  function updateAddress(value) {
+    setAddress(value)
+    setError('')
+  }
+
+  async function paste() {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!normalize(text)) return setError('Copy a web address first, or type one here.')
+      updateAddress(text.trim())
+    } catch {
+      setError('Paste the address directly into the URL field.')
+    } finally {
+      input.current?.focus()
+    }
+  }
 
   async function submit(event) {
     event.preventDefault()
-    if (!url) return setError('Enter a web address like example.com.')
-    const form = new FormData(event.currentTarget)
-    const tags = parseTags(form.get('tags'))
+    if (!url) {
+      input.current.focus()
+      return setError('Enter a web address like example.com.')
+    }
     const fields = {
       url,
-      tags,
-      title: form.get('title').trim(),
-      notes: form.get('notes').trim(),
-      collection_id: form.get('collection') || null,
+      tags: parseTags(tags),
+      title: title.trim(),
+      notes: notes.trim(),
+      collection_id: group?.id || null,
     }
     if (!unchanged) fields.meta = draft
     const saved = item
@@ -39,67 +103,96 @@ export default function LinkForm({
       : await change('bookmarks', 'add', { ...fields, read: false })
     if (saved) {
       close()
-      if (!item) navigate(fields.collection_id ? base + '/collections/' + fields.collection_id : base)
+      if (!item) navigate(group ? base + '/collections/' + group.id : base)
     }
   }
 
   return (
-    <form onSubmit={submit}>
-      <fieldset disabled={busy} className="grid gap-4">
-        <label>
-          URL
+    <form className="link-editor" onSubmit={submit}>
+      <fieldset disabled={busy}>
+        <LinkPreview url={url} meta={unchanged ? item?.meta : draft} title={title} setTitle={setTitle} />
+        <div className="address-bar">
+          <Icon name="link" />
           <input
-            required
+            ref={input}
+            aria-label="URL"
             autoFocus
             inputMode="url"
             autoComplete="off"
+            spellCheck={false}
             placeholder="Paste a link here…"
             value={address}
-            onChange={(event) => {
-              setAddress(event.target.value)
-              setError('')
-            }}
+            onChange={(event) => updateAddress(event.target.value)}
           />
-        </label>
-        {url && !unchanged && (
-          <a href={url} target="_blank" rel="noreferrer" aria-live="polite" className="draft">
-            <LinkInfo item={{ url, meta: draft }} />
-          </a>
+          {address ? (
+            <button
+              type="button"
+              aria-label="Clear URL"
+              onClick={() => {
+                updateAddress('')
+                input.current.focus()
+              }}
+            >
+              <Icon name="close" />
+            </button>
+          ) : (
+            <button type="button" className="paste" onClick={paste}>
+              Paste
+            </button>
+          )}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <div className="link-options">
+          {options.map(([key, icon, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-expanded={panel === key}
+              title={label}
+              onClick={() => setPanel(panel === key ? '' : key)}
+            >
+              {key === 'collection' && group ? <CollectionIcon group={group} /> : <Icon name={icon} />}
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+        {panel && (
+          <div key={panel} className="link-details">
+            {panel === 'collection' && (
+              <>
+                <select
+                  autoFocus
+                  aria-label="Collection"
+                  value={group?.id || ''}
+                  onChange={(event) => setGroupId(event.target.value)}
+                >
+                  <option value="">No collection</option>
+                  {collections.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name}
+                    </option>
+                  ))}
+                </select>
+                {!collections.length && <p>Create a collection in My Box to organize links here.</p>}
+              </>
+            )}
+            {panel === 'tags' && <TagEditor {...{ links, tags, setTags }} />}
+            {panel === 'notes' && (
+              <textarea
+                autoFocus
+                aria-label="Notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="What caught your eye?"
+                rows={3}
+              />
+            )}
+          </div>
         )}
-        <label>
-          Title
-          <input
-            name="title"
-            defaultValue={item?.title}
-            placeholder={(unchanged ? item?.meta : draft)?.title || 'Use page title'}
-          />
-        </label>
-        <label>
-          Collection
-          <select name="collection" defaultValue={item ? item.collection_id || '' : collectionId || defaultCollection || ''}>
-            <option value="">No collection</option>
-            {collections.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Tags
-          <input name="tags" defaultValue={item?.tags.join(', ')} placeholder="Separate with commas" />
-        </label>
-        <label>
-          Notes
-          <textarea
-            aria-label="Notes"
-            name="notes"
-            defaultValue={item?.notes}
-            placeholder="Why save this?"
-            rows="2"
-          />
-        </label>
-        <button className="btn primary">{item ? 'Save changes' : 'Save link'}</button>
+        <button className="btn primary" disabled={!address.trim() || busy}>
+          <Icon name={item ? 'check' : 'box'} />
+          {busy ? 'Saving…' : item ? 'Save changes' : 'Save link'}
+        </button>
       </fieldset>
     </form>
   )

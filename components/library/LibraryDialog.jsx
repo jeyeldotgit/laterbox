@@ -68,11 +68,13 @@ export default function LibraryDialog(props) {
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
+    dialog.querySelector('.address-bar input')?.focus()
     return () => dialog.close()
   }, [])
   return (
     <dialog
       ref={ref}
+      className={type === 'link' ? 'link-dialog' : undefined}
       aria-labelledby="dialog-title"
       onCancel={(event) => {
         event.preventDefault()
@@ -93,7 +95,7 @@ export default function LibraryDialog(props) {
       {type === 'link' && <LinkForm {...props} />}
       {type === 'collection' && <CollectionForm {...props} />}
       {type === 'surprise' && <Surprise {...props} />}
-      {error && <p role="alert">{error}</p>}
+      {type !== 'link' && error && <p role="alert">{error}</p>}
     </dialog>
   )
 }
