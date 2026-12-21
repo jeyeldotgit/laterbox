@@ -1,3 +1,4 @@
+import { defaultCollection } from './settings'
 import { fetchCollections, findBookmark, persist } from './library'
 import { normalize, parseTags } from '../utils/links'
 
@@ -8,7 +9,13 @@ async function handleRequest(owner, request) {
   const existing = Boolean(item)
   if (request.action === 'save') {
     if (!existing) {
-      item = { url, read: false, tags: [], meta: { title: request.title, pending: true } }
+      item = {
+        url,
+        collection_id: (await defaultCollection(owner)) || null,
+        read: false,
+        tags: [],
+        meta: { title: request.title, pending: true },
+      }
       try {
         await persist(owner, 'bookmarks', 'add', item)
       } catch (error) {

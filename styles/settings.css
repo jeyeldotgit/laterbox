@@ -1,0 +1,371 @@
+.settings-page {
+  max-width: 1040px;
+  margin: auto;
+}
+.settings-page h2 {
+  font-size: 27px;
+  text-align: left;
+  margin: 0;
+  letter-spacing: -0.045em;
+}
+.profile-banner,
+.settings-panel {
+  border: 2px solid;
+  border-radius: 22px;
+  box-shadow: 4px 5px;
+  margin-top: 26px;
+  padding: clamp(20px, 2.4vw, 34px);
+  background: #fffdf8;
+}
+.profile-banner {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  background: #b9c4ff;
+  color: var(--ink);
+  padding-block: 22px;
+}
+.avatar {
+  width: 44px;
+  height: 44px;
+  display: block;
+  flex-shrink: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.profile-banner .avatar {
+  width: 100px;
+  height: 100px;
+  box-shadow: 3px 3px;
+}
+.profile-banner .identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.profile-banner .identity h2 {
+  font-size: clamp(29px, 3vw, 40px);
+  margin-bottom: 7px;
+}
+.profile-banner dl {
+  display: flex;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.profile-banner dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 0 clamp(14px, 2vw, 32px);
+}
+.profile-banner dl div + div {
+  border-left: 2px solid;
+}
+.profile-banner dd {
+  font:
+    800 32px/1.1 'Bricolage Grotesque Variable',
+    sans-serif;
+}
+.profile-banner dt {
+  font-weight: 700;
+  font-size: 14px;
+}
+.settings-tabs {
+  display: flex;
+  gap: 10px;
+  margin: 32px 0 0;
+  flex-wrap: wrap;
+}
+.settings-tabs button,
+.option-row button,
+.account-settings .btn {
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-weight: 750;
+}
+.settings-tabs button[aria-pressed='true'],
+.option-row button[aria-pressed='true'] {
+  background: var(--lime);
+  color: var(--ink);
+  box-shadow: 2px 3px;
+}
+.settings-panel {
+  margin-top: 22px;
+  min-width: 0;
+}
+.settings-panel form,
+.settings-panel fieldset,
+.settings-panel label {
+  min-width: 0;
+}
+.settings-panel label,
+.settings-panel legend {
+  font-weight: 750;
+}
+.settings-panel input:not([type='checkbox']),
+.settings-panel select {
+  display: block;
+  margin-top: 10px;
+  width: 100%;
+  max-width: 100%;
+  font-weight: 500;
+  background: #fffdfa;
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 12px;
+}
+.profile-fields,
+.settings-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(20px, 4vw, 66px);
+}
+.avatars,
+.option-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.avatars button {
+  border-radius: 50%;
+}
+.avatars .avatar {
+  width: 46px;
+  height: 46px;
+}
+.avatars button[aria-pressed='true'] {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.settings-panel hr {
+  border-color: currentColor;
+  opacity: 0.22;
+  margin: 26px 0;
+}
+.settings-panel .interests {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+}
+.settings-panel .interests button {
+  font-size: 15px;
+  gap: 8px;
+  padding: 7px 13px 7px 8px;
+}
+.settings-panel .interests span {
+  width: 26px;
+  height: 26px;
+}
+.settings-panel .interests svg {
+  width: 17px;
+}
+.make-collections {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.make-collections input {
+  flex: none;
+}
+.settings-save {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 18px;
+  margin-top: 26px;
+}
+.settings-panel [role='status'] {
+  font-weight: 700;
+  color: var(--blue);
+}
+.preference {
+  margin: 0 0 24px;
+}
+.settings-panel .read-switch {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  margin-top: 28px;
+}
+.read-switch span {
+  flex: none;
+  width: 50px;
+  height: 28px;
+  background: #ded9d0;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  padding: 3px;
+}
+.read-switch span:before {
+  content: '';
+  display: block;
+  background: var(--ink);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transition: translate 0.22s ease;
+}
+.read-switch[aria-checked='true'] span {
+  background: var(--lime);
+}
+.read-switch[aria-checked='true'] span:before {
+  translate: 22px;
+}
+.preference-status {
+  display: block;
+  margin-top: 16px;
+  min-height: 24px;
+}
+.account-settings {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.account-settings hr {
+  margin: 8px 0;
+}
+.account-settings a {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--blue);
+}
+.settings-extension {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  align-items: center;
+  gap: 7%;
+}
+.settings-extension .box-scene {
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  min-height: 310px;
+  padding: 14px 0;
+  color: var(--ink);
+}
+.settings-extension p {
+  margin: 14px 0 20px;
+}
+@media (max-width: 1100px) {
+  .settings-tabs button {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .profile-fields {
+    grid-template-columns: 1fr;
+  }
+  .profile-banner dl div {
+    padding-inline: 13px;
+  }
+  .profile-banner {
+    gap: 14px;
+  }
+  .profile-banner .avatar {
+    width: 80px;
+    height: 80px;
+  }
+}
+@media (max-width: 800px) {
+  .settings-extension {
+    display: block;
+  }
+  .settings-extension .box-scene {
+    min-height: 0;
+    margin-bottom: 22px;
+  }
+}
+@media (max-width: 680px) {
+  .settings-page .box-heading h1 {
+    font-size: clamp(30px, 8vw, 42px);
+  }
+  .profile-banner {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 18px;
+    margin-top: 20px;
+    gap: 18px;
+  }
+  .profile-banner .avatar {
+    width: 66px;
+    height: 66px;
+  }
+  .profile-banner .identity p {
+    font-size: 14px;
+  }
+  .profile-banner dl {
+    grid-column: 1/-1;
+    margin: auto;
+    width: 100%;
+  }
+  .profile-banner dl div {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .profile-banner dd {
+    font-size: 25px;
+  }
+  .profile-banner dt {
+    font-size: 13px;
+  }
+  .settings-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-top: 24px;
+  }
+  .settings-tabs button,
+  .option-row button {
+    padding: 10px 4px;
+    font-size: clamp(12px, 3.5vw, 15px);
+    gap: 6px;
+    min-height: 44px;
+  }
+  .settings-tabs svg,
+  .option-row svg {
+    width: 17px;
+  }
+  .settings-panel {
+    padding: 18px 14px;
+    margin-top: 18px;
+  }
+  .settings-fields {
+    grid-template-columns: 100%;
+  }
+  .avatars {
+    gap: 10px;
+  }
+  .avatars .avatar {
+    width: clamp(40px, 11vw, 50px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .settings-panel .interests {
+    display: grid;
+  }
+  .settings-panel .interests button {
+    justify-content: start;
+    font-size: clamp(12px, 3.25vw, 15px);
+    padding: 6px 3px;
+    gap: 5px;
+  }
+  .settings-panel .interests span {
+    width: 21px;
+    height: 21px;
+  }
+  .settings-save {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .settings-save button {
+    width: 100%;
+  }
+  .option-row {
+    gap: 6px;
+  }
+  .option-row button {
+    flex: 1;
+  }
+}

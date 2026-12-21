@@ -76,46 +76,6 @@
   font-weight: 700;
   color: #a12b10;
 }
-.interests {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.interests button {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  gap: 10px;
-  padding: 9px;
-  font-size: clamp(14px, 1.25vw, 17px);
-  line-height: 1.1;
-  transition:
-    transform 0.18s,
-    box-shadow 0.18s,
-    background 0.18s;
-}
-.interests button span {
-  display: grid;
-  flex: none;
-  place-items: center;
-  background: var(--shade);
-  border: 1.8px solid var(--ink);
-  border-radius: 8px;
-  width: 32px;
-  height: 32px;
-}
-.interests button[aria-pressed='true'] {
-  background: #cff45e;
-  box-shadow: 2px 3px var(--ink);
-  transform: translateY(-2px);
-  color: var(--ink);
-}
-.interests button[aria-pressed='true'] span {
-  background: #fffdf8;
-  animation: arrive 0.24s ease-out;
-}
 .first-preview {
   display: flex;
   align-items: center;
@@ -553,23 +513,6 @@
   }
   .box-contents span {
     border-width: 1.5px;
-  }
-  .interests {
-    gap: 8px;
-  }
-  .interests button {
-    font-size: clamp(12px, 3.45vw, 16px);
-    padding: 7px 5px;
-    gap: 5px;
-    min-height: 44px;
-  }
-  .interests button span {
-    width: 23px;
-    height: 23px;
-    border-radius: 6px;
-  }
-  .interests svg {
-    width: 16px;
   }
   @keyframes fly {
     0%,

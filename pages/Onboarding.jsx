@@ -1,23 +1,27 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import Brand from '../components/Brand'
-import Icon from '../components/Icon'
+import InterestPicker from '../components/InterestPicker'
 import BoxScene from '../components/onboarding/BoxScene'
 import { ExtensionStep } from '../components/onboarding/ExtensionOffer'
 import { useSession } from '../hooks/session'
 import { useProfile } from '../hooks/useProfile'
 import { useDraft } from '../hooks/usePreview'
+import { replayStep } from '../services/settings'
 import { advance } from '../services/onboarding'
 import { normalize } from '../utils/links'
 import { interests } from '../utils/interests'
 import '../styles/onboarding.css'
 
 export default function Onboarding() {
-  const user = useSession()
-  return <Setup key={user?.id || 'local'} user={user} />
+  const [params] = useSearchParams()
+  const replay = params.get('replay')
+  const account = useSession()
+  const user = replay === 'local' ? null : account
+  return <Setup replay={!!replay} key={user?.id || 'local'} user={user} />
 }
 
-function Setup({ user }) {
+function Setup({ user, replay }) {
   const { profile, setProfile, failed } = useProfile(user)
   const [finished, setFinished] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -27,7 +31,8 @@ function Setup({ user }) {
   const panel = useRef(null)
   const previousHeight = useRef(0)
   const destination = user ? '/box' : '/local'
-  const step = profile?.onboarding_step
+  const [tourStep, setTourStep] = useState(1)
+  const step = replay ? tourStep : profile?.onboarding_step
   useLayoutEffect(() => {
     if (!panel.current) return
     const main = panel.current.closest('main')
@@ -49,7 +54,7 @@ function Setup({ user }) {
       </div>
     )
   if (!profile) return <div className="wrap py-16 text-center">Opening Laterbox…</div>
-  if (step === 5 && !finished) return <Navigate replace to={destination} />
+  if (step === 5 && !finished && !replay) return <Navigate replace to={destination} />
   const choices =
     step === 2 ? selected : interests.filter((choice) => profile.interests?.includes(choice.name))
 
@@ -58,14 +63,19 @@ function Setup({ user }) {
     setBusy(true)
     setError('')
     try {
-      const updated = await advance(user, profile, values)
+      const updated = replay
+        ? await replayStep(user, profile, step, values)
+        : await advance(user, profile, values)
+      if (replay && step === 1)
+        setSelected(interests.filter((topic) => updated.interests?.includes(topic.name)))
       if (values.url && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setCatching(true)
         await new Promise((resolve) => setTimeout(resolve, 620))
         setCatching(false)
       }
       previousHeight.current = panel.current?.closest('main').offsetHeight
-      if (updated.onboarding_step === 5) setFinished(true)
+      if (replay) setTourStep(step + 1)
+      else if (updated.onboarding_step === 5) setFinished(true)
       setProfile(updated)
     } catch {
       setError('Couldn’t save your progress. Please try again.')
@@ -97,35 +107,14 @@ function Setup({ user }) {
         <BoxScene step={step} choices={choices} catching={catching} />
         <section>
           <fieldset key={step} disabled={busy} ref={panel} tabIndex="-1" aria-busy={busy}>
-            {step === 1 && <NameStep initial={profile.display_name} next={next} />}
+            {step === 1 && <NameStep initial={profile.display_name || ''} next={next} />}
             {step === 2 && (
               <>
                 <h1>
                   What do you <b>save?</b>
                 </h1>
                 <p>Pick a few topics. We’ll make a collection for each one.</p>
-                <div className="interests">
-                  {interests.map((choice) => {
-                    const picked = choices.includes(choice)
-                    return (
-                      <button
-                        key={choice.name}
-                        style={{ '--shade': choice.color }}
-                        aria-pressed={picked}
-                        onClick={() =>
-                          setSelected(
-                            picked ? choices.filter((entry) => entry !== choice) : [...choices, choice],
-                          )
-                        }
-                      >
-                        <span>
-                          <Icon name={picked ? 'check' : choice.icon} />
-                        </span>
-                        {choice.name}
-                      </button>
-                    )
-                  })}
-                </div>
+                <InterestPicker choices={choices} setSelected={setSelected} />
                 <button className="btn primary" onClick={() => next({ choices })}>
                   Continue
                 </button>

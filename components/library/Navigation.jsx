@@ -1,3 +1,5 @@
+import Brand from '../Brand'
+import Avatar from '../settings/Avatar'
 import { NavLink } from 'react-router'
 import Icon from '../Icon'
 
@@ -38,7 +40,19 @@ export function CollectionList({ collections, base, open, close }) {
   )
 }
 
-export default function Navigation({ base, collections, links, open, close, collapsed, toggle }) {
+export default function Navigation({
+  base,
+  collections,
+  links,
+  open,
+  close,
+  collapsed,
+  toggle,
+  profile,
+  user,
+  signedIn,
+  logout,
+}) {
   const active = links.filter((item) => !item.archived)
   const sections = [
     ['My Box', 'box', base, active.length],
@@ -57,15 +71,47 @@ export default function Navigation({ base, collections, links, open, close, coll
   return (
     <>
       <nav className="rail" aria-label="Library">
-        <button
-          className="collapse-btn"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={toggle}
-        >
-          <Icon name="panel" />
-        </button>
+        <div className="rail-heading">
+          <Brand to={base} />
+          <button
+            className="collapse-btn"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={toggle}
+          >
+            <Icon name="panel" />
+          </button>
+        </div>
         {sections.map(entry)}
         <CollectionList {...{ base, collections, open, close }} />
+        <div className="rail-footer">
+          <NavLink to={base + '/settings'} title="Profile & Settings" aria-label="Profile & Settings">
+            <Icon name="settings" />
+            <span>Settings</span>
+          </NavLink>
+          <div className="rail-identity">
+            <Avatar kind={profile.avatar} photo={user?.user_metadata?.avatar_url} />
+            <div className="min-w-0">
+              <strong className="block truncate">
+                {profile.display_name || user?.email?.split('@')[0] || 'Guest'}
+              </strong>
+              <small className="block truncate" title={user?.email}>
+                {user?.email || 'This device only'}
+              </small>
+            </div>
+          </div>
+          {user ? (
+            <button title="Log out" aria-label="Log out" onClick={() => logout()}>
+              <Icon name="logout" />
+              <span>Log out</span>
+            </button>
+          ) : (
+            <NavLink to={signedIn ? '/box' : '/auth'} end title={signedIn ? 'My account' : 'Log in'}>
+              <Icon name="person" />
+              <span>{signedIn ? 'My account' : 'Log in'}</span>
+            </NavLink>
+          )}
+        </div>
       </nav>
       <nav className="dock" aria-label="Mobile library">
         {entry(sections[0])}
