@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, Outlet, useParams } from 'react-router'
 import { useSession } from '../../hooks/session'
+import { useProfile } from '../../hooks/useProfile'
+import { ExtensionReminder } from '../onboarding/ExtensionOffer'
 import { useLibrary } from '../../hooks/useLibrary'
 import { supabase } from '../../services/supabase'
 import { deviceLibrary } from '../../services/library'
@@ -21,10 +23,17 @@ function Workspace({ local }) {
   const account = useSession()
   if (!local && !account) return <Navigate replace to="/auth" />
   const user = local ? null : account
-  return <Shell key={user?.id || 'local'} user={user} signedIn={!!account} />
+  return <ProfileGate key={user?.id || 'local'} user={user} signedIn={!!account} />
 }
 
-function Shell({ user, signedIn }) {
+function ProfileGate({ user, signedIn }) {
+  const { profile, failed } = useProfile(user)
+  if (!profile && !failed) return <div className="p-10 text-center">Loading My Box…</div>
+  if (user && profile?.onboarding_step < 5) return <Navigate replace to="/onboarding" />
+  return <Shell user={user} signedIn={signedIn} profile={profile} />
+}
+
+function Shell({ user, signedIn, profile }) {
   const base = user ? '/box' : '/local'
   const library = useLibrary(user?.id)
   const { links, loading, issue, busy, change, error, setError } = library
@@ -70,6 +79,7 @@ function Shell({ user, signedIn }) {
       <div className="workspace">
         <Navigation {...context} collapsed={collapsed} toggle={() => setCollapsed(!collapsed)} />
         <main>
+          {profile?.extension_reminder && <ExtensionReminder user={user} />}
           {issue && (
             <p role="alert">
               {issue} <button onClick={library.refresh}>Retry</button>

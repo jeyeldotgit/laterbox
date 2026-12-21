@@ -1,0 +1,38 @@
+.extension-reminder {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 20px;
+  border: 2px solid;
+  border-radius: 16px;
+  margin-bottom: 28px;
+  background: #b9c4ff;
+}
+.extension-reminder strong {
+  flex: 1 1 240px;
+}
+.install-guide {
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid;
+  border-radius: 16px;
+  padding: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.install-guide ol {
+  list-style: decimal;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+.install-guide a {
+  color: var(--blue);
+  font-weight: 800;
+  text-decoration: underline;
+}
+.install-guide p {
+  margin-top: 12px;
+  font-size: 14px;
+}

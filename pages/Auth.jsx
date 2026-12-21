@@ -156,7 +156,7 @@ export default function Auth() {
         </section>
       </main>
       <div className="py-7 text-center">
-        <Link to="/local">Continue on this device only</Link>
+        <Link to="/onboarding">Continue on this device only</Link>
       </div>
     </div>
   )
