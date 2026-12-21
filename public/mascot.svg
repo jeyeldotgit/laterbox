@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 510" fill="#171412" stroke="#171412" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<path id="star" d="M0-28Q4-5 22 0Q3 4 0 28Q-3 5-22 0Q-4-4 0-28Z"/>
+<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle r="1.25" cx="3" cy="3" stroke="none"/></pattern>
+</defs>
+<ellipse cx="303" cy="467" rx="191" ry="17" stroke="none"/>
+<path fill="#ff5a36" d="m107 236 56-66 184-40 108 30 43 78-194 66Z"/>
+<path d="m107 236 200-58 191 60-198 78Z"/>
+<!-- Photo print -->
+<g transform="translate(72 99) rotate(-17)">
+<rect width="153" height="143" rx="12" x="-4" y="5"/>
+<rect width="153" height="143" rx="12" fill="#fffdf6"/>
+<rect x="14" y="14" width="125" height="99" rx="4" fill="#87c8ff" stroke-width="3.5"/>
+<circle cx="103" cy="42" r="15" fill="#fff6e5" stroke-width="3"/>
+<path d="M14 84 48 44l38 42 20-21 33 30v18H14Z" fill="#cff45e" stroke-width="3.5"/>
+<path d="M14 103q51-27 125-3v13H14Z" stroke-width="3" fill="#2f4bff"/>
+</g>
+<!-- Article -->
+<g transform="translate(276 22) rotate(9)">
+<rect x="5" y="4" width="150" height="185" rx="13"/>
+<rect width="150" height="185" rx="13" fill="#fffdf6"/>
+<path d="M1 33h148M22 57h72M22 75h105M22 92h101M22 109h65" fill="none" stroke-width="5"/>
+<path d="M22 57h72" stroke-width="10"/>
+<path d="M18 17h1m13 0h1m13 0h1" stroke-width="7"/>
+<path fill="#cff45e" d="M103-4h28v65l-14-12-14 12Z" stroke-width="4"/>
+</g>
+<!-- Video -->
+<g transform="translate(415 152) rotate(16)">
+<rect x="6" y="6" width="139" height="97" rx="23"/>
+<rect width="139" height="97" rx="23" fill="#2f4bff"/>
+<path fill="#fff6e5" d="M54 25q0-4 4-2l42 23q4 3 0 6L58 75q-4 2-4-2Z" stroke-width="3.5"/>
+</g>
+<!-- Link tile -->
+<g transform="translate(207 182) rotate(-10)">
+<rect x="4" y="4" width="97" height="94" rx="20"/>
+<rect width="97" height="94" rx="20" fill="#cff45e"/>
+<path fill="none" stroke-width="8" d="m39 42 14-14a15 15 0 0 1 21 21L63 60M57 52 43 66A15 15 0 0 1 22 45l11-11m6 22 18-18"/>
+</g>
+<!-- Carton -->
+<path fill="#ff5a36" d="m107 236 237 43 154-41-11 186-154 48-212-39Z"/>
+<path fill="#e74626" d="m344 279 154-41-11 186-154 48Z"/>
+<path fill="url(#dots)" stroke="none" d="m344 279 154-41-11 186-154 48Z"/>
+<path d="m107 236 237 43 154-41-11 101-108 27-36-70-38 48-190-36Z"/>
+<path fill="#ff5a36" d="m107 236 237 43-49 58-233-47ZM344 279l154-41 44 65-153 47Z"/>
+<path fill="#fff6e5" d="m411 394 50-15-1 31-50 15Z" stroke-width="3"/>
+<path d="m419 398-.5 18m7-20-.5 18m6-20-.5 18m9-21-.5 18m5-19-.5 18m8-20-.5 18" stroke-width="3"/>
+<g transform="translate(226 378) rotate(9)" stroke="none">
+<ellipse cx="-47" cy="-10" rx="8" ry="17"/><ellipse cx="47" cy="-10" rx="8" ry="17"/>
+<path d="M-34 3Q0 60 34 3" fill="none" stroke="#171412" stroke-width="7"/>
+</g>
+<use href="#star" transform="translate(50 185) scale(.8)"/>
+<use href="#star" transform="translate(505 82) scale(1.12)" fill="#cff45e"/>
+<use href="#star" transform="translate(552 383) scale(.88)"/>
+<use href="#star" transform="translate(64 396)" fill="#2f4bff"/>
+<path d="m37 111-17-4m28-17L24 71m43 3-9-19m481 88 16-18m-4 34 27-9M94 348l-20 9m20-28-33-2" fill="none" stroke-width="6"/>
+</svg>
