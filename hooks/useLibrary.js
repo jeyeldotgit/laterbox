@@ -1,0 +1,83 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { fetchLibrary, persist, importDevice } from '../services/library'
+import { preview } from './usePreview'
+
+export function useLibrary(owner) {
+  const [library, setLibrary] = useState({ links: [], collections: [] })
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [issue, setIssue] = useState('')
+  const version = useRef(0)
+
+  const refresh = useCallback(async () => {
+    const request = ++version.current
+    try {
+      const rows = await fetchLibrary(owner)
+      if (request === version.current) {
+        setLibrary(rows)
+        setIssue('')
+      }
+    } catch {
+      if (request === version.current)
+        setIssue('Could not refresh My Box. Check your connection and database setup.')
+    } finally {
+      if (request === version.current) setLoading(false)
+    }
+  }, [owner])
+
+  useEffect(() => {
+    refresh()
+    window.addEventListener('focus', refresh)
+    const timer = setInterval(() => {
+      if (owner && !document.hidden) refresh()
+    }, 30000)
+    return () => {
+      version.current++
+      clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [owner, refresh])
+
+  const missing = library.links.find((link) => !link.meta || link.meta.pending)
+  useEffect(() => {
+    if (!missing) return
+    let active = true
+    preview(missing.url).then(async (meta) => {
+      if (!active) return
+      try {
+        const title = meta.title || missing.meta?.title
+        await persist(owner, 'bookmarks', 'update', missing, { meta: { ...meta, title } })
+        if (active) await refresh()
+      } catch {
+        if (active) setError('Could not save the link preview.')
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [owner, missing?.id, missing?.url, refresh])
+
+  async function change(table, operation, item, patch) {
+    if (busy) return false
+    setBusy(true)
+    setError('')
+    try {
+      if (operation === 'import') await importDevice(owner, item, patch)
+      else await persist(owner, table, operation, item, patch)
+      await refresh()
+      return true
+    } catch (err) {
+      setError(
+        err.code === '23505'
+          ? 'Already saved in your box.'
+          : 'Could not save changes. Please try again.',
+      )
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return { ...library, loading, issue, refresh, change, busy, error, setError }
+}
