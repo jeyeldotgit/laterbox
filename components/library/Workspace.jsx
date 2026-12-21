@@ -62,8 +62,8 @@ function Shell({ user, signedIn }) {
             </button>
           </div>
         ) : (
-          <Link to={signedIn ? '/box' : '/'} className="btn dark">
-            {signedIn ? 'My account' : 'Home'}
+          <Link to={signedIn ? '/box' : '/auth'} className="btn dark">
+            {signedIn ? 'My account' : 'Log in'}
           </Link>
         )}
       </header>

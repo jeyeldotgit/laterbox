@@ -71,7 +71,7 @@ export default function Home() {
           <a className="hidden md:block" href="#faq">
             FAQ
           </a>
-          <Link className="btn dark" to={'/local'}>
+          <Link className="btn dark" to={user ? '/box' : '/auth'}>
             {user ? 'My Box' : 'Get Started'} <Arrow diagonal />
           </Link>
         </nav>
@@ -100,7 +100,7 @@ export default function Home() {
               One cozy home for all your links. Save articles, videos, and more, then come back when you
               have time.
             </p>
-            <Link to={'/local'} className="btn primary">
+            <Link to={user ? '/box' : '/auth'} className="btn primary">
               {user ? 'Open My Box' : 'Start saving'} <Arrow />
             </Link>
           </div>

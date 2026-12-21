@@ -12,6 +12,14 @@ const libraryRoutes: RouteObject[] = [
 
 export const router = createBrowserRouter([
   { path: '/', Component: Home },
+  { path: '/auth', lazy: { Component: async () => (await import('./pages/Auth')).default } },
+  { path: '/login', element: <Navigate replace to="/auth" /> },
+  { path: '/signup', element: <Navigate replace to="/auth" /> },
+  {
+    path: '/box',
+    lazy: { Component: async () => (await workspace()).AccountWorkspace },
+    children: libraryRoutes,
+  },
   {
     path: '/local',
     lazy: { Component: async () => (await workspace()).LocalWorkspace },

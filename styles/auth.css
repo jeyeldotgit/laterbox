@@ -1,0 +1,68 @@
+.auth main {
+  display:grid;
+  grid-template-columns: 46% 54%;
+  max-width:980px;
+  margin:clamp(20px,5vh,70px) auto 0;
+  border:3px solid;
+  border-radius:28px;
+  overflow:hidden;
+  box-shadow:6px 7px;
+  background:#fffdf8;
+}
+.poster {
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  gap:30px;
+  padding:35px;
+  background:#b9c4ff;
+  border-right:3px solid;
+}
+.poster h2 {margin:0;font-size:clamp(42px,4.3vw,60px)}
+.auth section {align-self:center;padding:clamp(32px,4.5vw,64px);overflow-wrap:anywhere;min-width:0}
+.auth h1 {font-size:clamp(40px,4vw,54px);letter-spacing:-.06em}
+.auth h1 b {color:var(--blue);font-weight:inherit}
+.auth p {margin:14px 0 28px;font-size:17px}
+.auth label {font-weight:750;min-width:0}
+.auth input[name] {width:100%;margin-top:6px;font-weight:450;background:white}
+.auth a:not(.btn,.brand) {color:var(--blue);font-weight:750;text-decoration:underline;text-underline-offset:4px}
+.auth [role=alert] {color:#a12b10;font-weight:650}
+button:disabled {opacity:.6;cursor:wait}
+@media(max-width:800px){
+  .auth main {display:block;max-width:480px;margin-top:15px}
+  .poster {display:flex;padding:12px 22px;justify-content:center;align-items:center;border:0;border-bottom:3px solid;gap:14px}
+  .poster img {width:32%;max-width:105px}
+  .poster h2 {font-size:clamp(24px,6vw,34px);text-align:left}
+  .auth section {padding:28px clamp(16px,5vw,32px)}
+  .auth h1 {font-size:clamp(31px,8.6vw,42px)}
+  .auth p {font-size:16px;margin:10px 0 20px}
+}
+.auth .btn {
+  width:100%;
+  justify-content:center;
+  gap:clamp(8px,1vw,14px);
+  font-size:clamp(15px, 2vw, 18px);
+  padding:14px 6px;
+  box-shadow:3px 4px var(--ink);
+}
+.auth .btn svg {width:1.5em;flex:none}
+.auth .google {background:white;margin-top:20px}
+.auth .send {background:#cff45e;margin-top:14px;padding:10px}
+.email-panel {
+  display:grid;
+  grid-template-rows:0fr;
+  opacity:0;
+  visibility:hidden;
+  transition:grid-template-rows .32s ease,opacity .22s ease,visibility .32s;
+}
+.email-panel:not([inert]) {
+  grid-template-rows:1fr;
+  opacity:1;
+  visibility:visible;
+}
+.email-panel form {min-height:0;overflow:hidden;margin:0 -6px;padding-inline:6px}
+.email-panel label {display:block;padding-top:24px}
+.email-panel button {margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){
+  .auth .btn,.email-panel {transition:none}
+}
