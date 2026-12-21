@@ -29,6 +29,7 @@ export function useLibrary(owner) {
   useEffect(() => {
     refresh()
     window.addEventListener('focus', refresh)
+    window.addEventListener('laterbox:changed', refresh)
     const timer = setInterval(() => {
       if (owner && !document.hidden) refresh()
     }, 30000)
@@ -36,6 +37,7 @@ export function useLibrary(owner) {
       version.current++
       clearInterval(timer)
       window.removeEventListener('focus', refresh)
+      window.removeEventListener('laterbox:changed', refresh)
     }
   }, [owner, refresh])
 

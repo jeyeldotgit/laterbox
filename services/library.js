@@ -112,3 +112,15 @@ export async function importDevice(owner, links, collections) {
 export function fetchCollections(owner) {
   return owner ? fetchRows(owner, 'collections', 'id,name,icon,color') : deviceLibrary().collections
 }
+
+export async function findBookmark(owner, url) {
+  if (!owner) return deviceLibrary().links.find((link) => link.url === url)
+  const { data } = await supabase
+    .from('bookmarks')
+    .select('id,url,tags,collection_id,archived,title')
+    .eq('user_id', owner)
+    .eq('url', url)
+    .maybeSingle()
+    .throwOnError()
+  return data
+}

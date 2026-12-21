@@ -6,6 +6,7 @@ import '@fontsource-variable/bricolage-grotesque'
 import './styles/style.css'
 import { SessionContext } from './hooks/session'
 import { supabase } from './services/supabase'
+import { connectExtension } from './services/extension'
 import { router } from './routes'
 
 export default function App() {
@@ -15,6 +16,9 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_, session) => setUser(session?.user ?? null))
     return () => data.subscription.unsubscribe()
   }, [])
+  useEffect(() => {
+    if (user !== undefined) return connectExtension(user?.id ?? null)
+  }, [user])
   if (user === undefined)
     return (
       <div className="text-center py-20">

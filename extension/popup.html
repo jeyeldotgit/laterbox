@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to Laterbox</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong><img src="box.svg" alt="" />Laterbox</strong>
+      <button id="close" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></svg>
+      </button>
+    </header>
+    <main>
+      <h1 role="status">
+        <span id="tick" hidden
+          ><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></svg></span
+        ><span id="status">Saving…</span>
+      </h1>
+      <p id="destination"></p>
+      <div id="page" hidden>
+        <svg viewBox="0 0 24 24">
+          <path d="M9 14 15 8M10 7l3-3a5 5 0 0 1 7 7l-3 3M7 10l-3 3a5 5 0 0 0 7 7l3-3" />
+        </svg>
+        <div><b id="title"></b><small id="domain"></small></div>
+      </div>
+      <form hidden>
+        <label>Tags<input name="tags" placeholder="Design, reading, ideas" autocomplete="off" /></label>
+        <label>Collection<select name="collection"></select></label>
+        <label id="restore" hidden><input type="checkbox" name="restore" /> Restore from Archive</label>
+        <button id="submit" class="primary">Done</button>
+      </form>
+      <p role="alert" hidden></p>
+      <button class="primary" id="retry" hidden>Try again</button>
+      <a id="box" target="_blank" rel="noreferrer">Open My Box</a>
+    </main>
+  </body>
+</html>

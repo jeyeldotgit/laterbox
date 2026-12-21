@@ -1,7 +1,13 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { useSession } from './hooks/session'
 import Home from './pages/Home'
 import Library from './pages/Library'
 const workspace = () => import('./components/library/Workspace')
+
+function ExtensionDestination() {
+  const user = useSession()
+  return <Navigate replace to={user ? '/box' : '/local'} />
+}
 
 const libraryRoutes: RouteObject[] = [
   { index: true, element: <Library view="box" /> },
@@ -12,6 +18,7 @@ const libraryRoutes: RouteObject[] = [
 
 export const router = createBrowserRouter([
   { path: '/', Component: Home },
+  { path: '/extension', Component: ExtensionDestination },
   { path: '/auth', lazy: { Component: async () => (await import('./pages/Auth')).default } },
   { path: '/login', element: <Navigate replace to="/auth" /> },
   { path: '/signup', element: <Navigate replace to="/auth" /> },

@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Laterbox",
+  "description": "Save the current tab to My Box, then add tags or choose a collection.",
+  "version": "1.0.0",
+  "permissions": ["activeTab"],
+  "action": { "default_title": "Save to Laterbox", "default_popup": "popup.html" },
+  "background": { "service_worker": "worker.js", "type": "module" }
+}
