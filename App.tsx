@@ -4,12 +4,15 @@ import type { User } from '@supabase/supabase-js'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/bricolage-grotesque'
 import './styles/style.css'
+import './styles/interactions.css'
+import { useSystemTheme } from './hooks/useTheme'
 import { SessionContext } from './hooks/session'
 import { supabase } from './services/supabase'
 import { connectExtension } from './services/extension'
 import { router } from './routes'
 
 export default function App() {
+  useSystemTheme()
   const [user, setUser] = useState<User | null | undefined>(supabase ? undefined : null)
   useEffect(() => {
     if (!supabase) return

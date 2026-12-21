@@ -2,12 +2,18 @@ import Icon from '../Icon'
 import LinkInfo from './LinkInfo'
 import { CollectionIcon } from './Navigation'
 
-export default function BookmarkCard({ item, group, change, open, busy }) {
+export default function BookmarkCard({ item, group, change, open, busy, markOpened }) {
   const update = (patch) => change('bookmarks', 'update', item, patch)
   const archiveAction = item.archived ? 'Restore' : 'Archive'
   return (
     <li className="bookmark flex flex-col">
-      <a href={item.url} target="_blank" rel="noreferrer">
+      <a
+        onClick={(event) => markOpened(item, event)}
+        onAuxClick={(event) => markOpened(item, event)}
+        href={item.url}
+        target="_blank"
+        rel="noreferrer"
+      >
         <LinkInfo item={item} />
       </a>
       <button

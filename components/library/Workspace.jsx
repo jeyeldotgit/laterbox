@@ -1,5 +1,8 @@
-import { useState } from 'react'
-import { Link, Navigate, Outlet, useParams } from 'react-router'
+import Avatar from '../settings/Avatar'
+import { defaults, saveSettings } from '../../services/settings'
+import { useTheme } from '../../hooks/useTheme'
+import { useState, useLayoutEffect } from 'react'
+import { Link, Navigate, Outlet, useParams, useLocation } from 'react-router'
 import { useSession } from '../../hooks/session'
 import { useProfile } from '../../hooks/useProfile'
 import { ExtensionReminder } from '../onboarding/ExtensionOffer'
@@ -27,18 +30,38 @@ function Workspace({ local }) {
 }
 
 function ProfileGate({ user, signedIn }) {
-  const { profile, failed } = useProfile(user)
+  const { profile, failed, setProfile } = useProfile(user)
   if (!profile && !failed) return <div className="p-10 text-center">Loading My Box…</div>
   if (user && profile?.onboarding_step < 5) return <Navigate replace to="/onboarding" />
-  return <Shell user={user} signedIn={signedIn} profile={profile} />
+  return (
+    <Shell
+      user={user}
+      signedIn={signedIn}
+      profile={{ ...defaults, ...profile }}
+      setProfile={setProfile}
+    />
+  )
 }
 
-function Shell({ user, signedIn, profile }) {
+function Shell({ user, signedIn, profile, setProfile }) {
+  useTheme(profile.theme)
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  const inSettings = pathname.endsWith('/settings')
+  const [saving, setSaving] = useState(false)
   const base = user ? '/box' : '/local'
   const library = useLibrary(user?.id)
   const { links, loading, issue, busy, change, error, setError } = library
   const { collectionId } = useParams()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('laterbox-sidebar') === 'compact',
+  )
+  function toggleSidebar() {
+    localStorage.setItem('laterbox-sidebar', collapsed ? 'expanded' : 'compact')
+    setCollapsed(!collapsed)
+  }
   const [dialog, setDialog] = useState(null)
   const [device] = useState(deviceLibrary)
   const [imported, setImported] = useState(false)
@@ -53,41 +76,70 @@ function Shell({ user, signedIn, profile }) {
     setDialog(null)
     setError('')
   }
-  async function logout() {
-    const { error } = await supabase.auth.signOut({ scope: 'local' })
+  async function logout(scope = 'local') {
+    if (scope === 'global' && !confirm('Log out of Laterbox on all devices?')) return
+    const { error } = await supabase.auth.signOut({ scope })
     if (error) setError(error.message)
   }
 
-  const context = { ...library, base, open, close, collectionId }
+  async function updateSettings(patch, topics, createGroups) {
+    if (saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const updated = await saveSettings(user, patch, topics, createGroups)
+      setProfile(updated)
+      if (createGroups) await library.refresh()
+      return true
+    } catch {
+      setError('Could not save settings. Please try again.')
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+  function markOpened(item, event) {
+    if (event.button > 1 || !profile.auto_read || item.read) return
+    change('bookmarks', 'update', item, { read: true })
+  }
+  const defaultCollection = library.collections.find(
+    (group) => group.id === profile.default_collection_id,
+  )?.id
+  const context = {
+    ...library,
+    base,
+    open,
+    close,
+    collectionId,
+    defaultCollection,
+    profile,
+    user,
+    signedIn,
+    logout,
+    updateSettings,
+    saving,
+    markOpened,
+  }
   return (
     <div className={'library' + (collapsed ? ' compact' : '')}>
       <header className="flex items-center justify-between">
-        <Brand />
-        {user ? (
-          <div className="flex gap-4 items-center">
-            <span className="hidden md:block truncate max-w-72">{user.email}</span>
-            <button className="btn dark" onClick={logout}>
-              Log out
-            </button>
-          </div>
-        ) : (
-          <Link to={signedIn ? '/box' : '/auth'} className="btn dark">
-            {signedIn ? 'My account' : 'Log in'}
-          </Link>
-        )}
+        <Brand to={base} />
+        <Link className="mobile-avatar" aria-label="Profile & Settings" to={base + '/settings'}>
+          <Avatar kind={profile.avatar} photo={user?.user_metadata?.avatar_url} />
+        </Link>
       </header>
       <div className="workspace">
-        <Navigation {...context} collapsed={collapsed} toggle={() => setCollapsed(!collapsed)} />
+        <Navigation {...context} collapsed={collapsed} toggle={toggleSidebar} />
         <main>
-          {profile?.extension_reminder && <ExtensionReminder user={user} />}
+          {!inSettings && profile.extension_reminder && <ExtensionReminder user={user} />}
           {issue && (
             <p role="alert">
               {issue} <button onClick={library.refresh}>Retry</button>
             </p>
           )}
           {!dialog && error && <p role="alert">{error}</p>}
-          {!loading && !issue && imports.length > 0 && (
-            <div className="mb-7 flex flex-wrap gap-4 items-center justify-between p-4 rounded-xl border-2 bg-[#cff45e]">
+          {!inSettings && !loading && !issue && imports.length > 0 && (
+            <div className="import-prompt mb-7 flex flex-wrap gap-4 items-center justify-between p-4 rounded-xl border-2 bg-[#cff45e]">
               <span>
                 Copy {imports.length} device-only {imports.length === 1 ? 'link' : 'links'} to{' '}
                 <strong className="break-all">{user.email}</strong>?
@@ -104,9 +156,6 @@ function Shell({ user, signedIn, profile }) {
             </div>
           )}
           {loading ? <p>Loading your box…</p> : <Outlet context={context} />}
-          <p className="text-center py-10 text-sm break-all">
-            {user ? 'Signed in as ' + user.email : 'Saved in this browser on this device.'}
-          </p>
         </main>
       </div>
       {dialog && <LibraryDialog key={dialog.type} {...context} {...dialog} />}

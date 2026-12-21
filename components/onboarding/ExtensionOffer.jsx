@@ -4,7 +4,7 @@ import { dismissReminder } from '../../services/onboarding'
 import extensionZip from '../../extension/laterbox.zip?url'
 import '../../styles/extension-offer.css'
 
-function InstallGuide({ finish }) {
+export function InstallGuide({ finish }) {
   const [open, setOpen] = useState(false)
   if (!open)
     return (

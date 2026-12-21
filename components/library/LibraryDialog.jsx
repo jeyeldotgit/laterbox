@@ -6,7 +6,7 @@ import LinkForm from './LinkForm'
 import LinkInfo from './LinkInfo'
 import { CollectionList } from './Navigation'
 
-function Surprise({ links, busy, change, close }) {
+function Surprise({ links, busy, change, close, markOpened }) {
   const [url, setUrl] = useState(() => pickUnread(links)?.url)
   const item = links.find((link) => link.url === url && !link.archived && !link.read)
   if (!item)
@@ -14,11 +14,27 @@ function Surprise({ links, busy, change, close }) {
   const canShuffle = links.some((link) => !link.read && !link.archived && link.url !== url)
   return (
     <>
-      <a href={url} target="_blank" rel="noreferrer" className="bookmark block">
+      <a
+        key={url}
+        onClick={(event) => markOpened(item, event)}
+        onAuxClick={(event) => markOpened(item, event)}
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="bookmark block"
+      >
         <LinkInfo item={item} />
       </a>
       <div className="flex flex-wrap gap-4 mt-6">
-        <a href={url} target="_blank" rel="noreferrer" className="btn primary">
+        <a
+          key={url}
+          onClick={(event) => markOpened(item, event)}
+          onAuxClick={(event) => markOpened(item, event)}
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="btn primary"
+        >
           Open link <Icon name="arrow" />
         </a>
         {canShuffle && (

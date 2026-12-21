@@ -10,6 +10,7 @@ function ExtensionDestination() {
 }
 
 const libraryRoutes: RouteObject[] = [
+  { path: 'settings', lazy: { Component: async () => (await import('./pages/Settings')).default } },
   { index: true, element: <Library view="box" /> },
   { path: 'favorites', element: <Library view="favorites" /> },
   { path: 'archive', element: <Library view="archive" /> },

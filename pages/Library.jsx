@@ -11,10 +11,21 @@ export default function Library({ view }) {
   return <LibraryView key={key} view={view} {...context} />
 }
 
-function LibraryView({ view, base, collectionId, collections, links, busy, change, open }) {
+function LibraryView({
+  view,
+  base,
+  collectionId,
+  collections,
+  links,
+  busy,
+  change,
+  open,
+  profile,
+  markOpened,
+}) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('All')
-  const [order, setOrder] = useState('Newest first')
+  const [order, setOrder] = useState(profile.sort_order)
   const groups = new Map(collections.map((group) => [group.id, group]))
   const group = groups.get(collectionId)
   if (collectionId && !group) return <Link to={base}>Collection unavailable. Return to My Box</Link>
@@ -28,6 +39,12 @@ function LibraryView({ view, base, collectionId, collections, links, busy, chang
         .includes(query.trim().toLowerCase()),
   )
   if (order === 'Oldest first') visible.reverse()
+  if (order === 'Alphabetical') {
+    const title = (item) => item.title || item.meta?.title || new URL(item.url).hostname
+    visible.sort((a, b) =>
+      title(a).localeCompare(title(b), undefined, { sensitivity: 'base', numeric: true }),
+    )
+  }
   const titles = {
     box: (
       <>
@@ -111,17 +128,18 @@ function LibraryView({ view, base, collectionId, collections, links, busy, chang
               >
                 <option>Newest first</option>
                 <option>Oldest first</option>
+                <option>Alphabetical</option>
               </select>
             </label>
           </div>
           {!visible.length && <p className="py-8 text-center">No matching links.</p>}
-          <ul className="cards">
+          <ul className={profile.library_view === 'list' ? 'cards list-view' : 'cards'}>
             {visible.map((item) => (
               <BookmarkCard
                 key={item.url}
                 item={item}
                 group={groups.get(item.collection_id)}
-                {...{ busy, open, change }}
+                {...{ busy, open, change, markOpened }}
               />
             ))}
           </ul>

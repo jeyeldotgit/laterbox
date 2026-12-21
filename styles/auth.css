@@ -27,7 +27,7 @@
 .auth input[name] {width:100%;margin-top:6px;font-weight:450;background:white}
 .auth a:not(.btn,.brand) {color:var(--blue);font-weight:750;text-decoration:underline;text-underline-offset:4px}
 .auth [role=alert] {color:#a12b10;font-weight:650}
-button:disabled {opacity:.6;cursor:wait}
+.auth button:disabled {cursor:wait}
 @media(max-width:800px){
   .auth main {display:block;max-width:480px;margin-top:15px}
   .poster {display:flex;padding:12px 22px;justify-content:center;align-items:center;border:0;border-bottom:3px solid;gap:14px}

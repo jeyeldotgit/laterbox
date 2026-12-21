@@ -7,6 +7,7 @@ import LinkInfo from './LinkInfo'
 export default function LinkForm({
   item,
   collectionId,
+  defaultCollection,
   collections,
   change,
   close,
@@ -75,7 +76,7 @@ export default function LinkForm({
         </label>
         <label>
           Collection
-          <select name="collection" defaultValue={item?.collection_id || collectionId || ''}>
+          <select name="collection" defaultValue={item ? item.collection_id || '' : collectionId || defaultCollection || ''}>
             <option value="">No collection</option>
             {collections.map((group) => (
               <option key={group.id} value={group.id}>

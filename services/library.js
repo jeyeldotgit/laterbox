@@ -57,6 +57,8 @@ function saveLocal(table, operation, item, patch) {
   if (operation === 'delete') {
     rows.splice(index, 1)
     if (!isLink) {
+      if (library.profile?.default_collection_id === item.id)
+        library.profile.default_collection_id = null
       for (const link of library.links) {
         if (link.collection_id === item.id) link.collection_id = null
       }
