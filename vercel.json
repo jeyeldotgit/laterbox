@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/:route(auth|login|signup|onboarding|extension|box|local)/:path*",
+      "destination": "/index.html"
+    }
+  ]
+}
