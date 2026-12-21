@@ -32,6 +32,17 @@ function Workspace({ local }) {
 function ProfileGate({ user, signedIn }) {
   const { profile, failed, setProfile } = useProfile(user)
   if (!profile && !failed) return <div className="p-10 text-center">Loading My Box…</div>
+  if (failed && user)
+    return (
+      <div className="profile-retry">
+        <img src="/box.svg" alt="" width="58" />
+        <p role="alert">Couldn’t load your profile. Check your connection and try again.</p>
+        <button className="btn primary" onClick={() => location.reload()}>
+          Retry
+        </button>
+        <button onClick={() => supabase.auth.signOut({ scope: 'local' })}>Log out</button>
+      </div>
+    )
   if (user && profile?.onboarding_step < 5) return <Navigate replace to="/onboarding" />
   return (
     <Shell

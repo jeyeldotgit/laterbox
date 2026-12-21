@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import Brand from '../components/Brand'
 import { useSession } from '../hooks/session'
 
@@ -60,6 +60,7 @@ const questions = [
 
 export default function Home() {
   const user = useSession()
+  if (user) return <Navigate replace to="/box" />
   return (
     <>
       <header className="wrap flex justify-between items-center">
@@ -71,8 +72,8 @@ export default function Home() {
           <a className="hidden md:block" href="#faq">
             FAQ
           </a>
-          <Link className="btn dark" to={user ? '/box' : '/auth'}>
-            {user ? 'My Box' : 'Get Started'} <Arrow diagonal />
+          <Link className="btn dark" to="/auth">
+            Get Started <Arrow diagonal />
           </Link>
         </nav>
       </header>
@@ -100,8 +101,8 @@ export default function Home() {
               One cozy home for all your links. Save articles, videos, and more, then come back when you
               have time.
             </p>
-            <Link to={user ? '/box' : '/auth'} className="btn primary">
-              {user ? 'Open My Box' : 'Start saving'} <Arrow />
+            <Link to="/auth" className="btn primary">
+              Start saving <Arrow />
             </Link>
           </div>
           <img
