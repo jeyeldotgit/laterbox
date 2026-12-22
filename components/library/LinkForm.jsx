@@ -1,9 +1,12 @@
-import { useRef, useState } from 'react'
+import { singleAddress, looksLikeList, checklistRows } from '../../utils/items'
+import { prepareImage, imageTypes } from '../../services/images'
+import SavedImage from './SavedImage'
+import ChecklistEditor from './ChecklistEditor'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useDraft } from '../../hooks/usePreview'
-import { normalize, parseTags } from '../../utils/links'
+import { parseTags } from '../../utils/links'
 import Icon from '../Icon'
-import { CollectionIcon } from './Navigation'
 import LinkPreview from './LinkPreview'
 import '../../styles/link-form.css'
 
@@ -15,8 +18,8 @@ function TagEditor({ links, tags, setTags }) {
   return (
     <>
       <input
+        id="item-tags"
         aria-label="Tags"
-        autoFocus
         value={tags}
         onChange={(event) => setTags(event.target.value)}
         placeholder="Separate tags with commas"
@@ -37,8 +40,9 @@ function TagEditor({ links, tags, setTags }) {
 
 export default function LinkForm({
   item,
-  collectionId,
-  defaultCollection,
+  initialGroup,
+  groupId,
+  setGroupId,
   collections,
   links,
   change,
@@ -47,153 +51,282 @@ export default function LinkForm({
   error,
   setError,
   base,
+  dirty,
+  user,
 }) {
-  const [address, setAddress] = useState(item?.url || '')
+  const initial = item?.url || item?.body || ''
+  const [text, setText] = useState(initial)
   const [title, setTitle] = useState(item?.title || '')
   const [notes, setNotes] = useState(item?.notes || '')
   const [tags, setTags] = useState(item?.tags.join(', ') || '')
-  const [groupId, setGroupId] = useState(item ? item.collection_id : collectionId || defaultCollection)
-  const [panel, setPanel] = useState('')
-  const input = useRef(null)
-  const url = normalize(address)
+  const [more, setMore] = useState(false)
+  const [rows, setRows] = useState(item?.type === 'checklist' ? item.rows : null)
+  const [manualNote, setManualNote] = useState(false)
+  const [image, setImage] = useState(null)
+  const [processing, setProcessing] = useState(false)
+  const picker = useRef(null)
+  const navigate = useNavigate()
+  const url = !rows && !image && !manualNote && (!item || item.url) ? singleAddress(text) : null
+  const type = item?.type || (image ? 'image' : rows ? 'checklist' : url ? 'link' : 'note')
   const unchanged = url === item?.url
   const draft = useDraft(unchanged ? null : url)
-  const navigate = useNavigate()
-  const group = collections.find((entry) => entry.id === groupId)
-  const tagCount = parseTags(tags).length
-  const options = [
-    ['collection', 'folder', group?.name || 'Collection'],
-    ['tags', 'tag', tagCount ? 'Tags (' + tagCount + ')' : 'Tags'],
-    ['notes', 'note', notes.trim() ? 'Edit note' : 'Note'],
-  ]
+  const validRows = rows?.filter((row) => row.text.trim())
+  const valid = rows
+    ? validRows.length
+    : type === 'image'
+      ? image || item.asset
+      : type === 'link'
+        ? url
+        : text.trim()
+  const canConvert = !item && !image && !rows
+  const suggested = canConvert && looksLikeList(text)
+  const locked = busy || processing
 
-  function updateAddress(value) {
-    setAddress(value)
+  useEffect(() => {
+    dirty.current = !!(
+      image ||
+      text !== initial ||
+      rows !== (item?.type === 'checklist' ? item.rows : null) ||
+      title !== (item?.title || '') ||
+      notes !== (item?.notes || '') ||
+      tags !== (item?.tags.join(', ') || '') ||
+      groupId !== initialGroup
+    )
+  }, [dirty, image, text, initial, rows, item, title, notes, tags, groupId, initialGroup])
+
+  async function attach(files) {
+    if (locked || !files.length) return
+    if (files.length !== 1) return setError('Add one image at a time.')
+    if (type !== 'image' && (item || text || rows))
+      return setError('Save or clear your draft before adding an image.')
+    setProcessing(true)
     setError('')
-  }
-
-  async function paste() {
     try {
-      const text = await navigator.clipboard.readText()
-      if (!normalize(text)) return setError('Copy a web address first, or type one here.')
-      updateAddress(text.trim())
-    } catch {
-      setError('Paste the address directly into the URL field.')
+      setImage(await prepareImage(files[0]))
+    } catch (err) {
+      setError(
+        err.name === 'Error' ? err.message : 'Could not read this image. Try a different file.',
+      )
     } finally {
-      input.current?.focus()
+      setProcessing(false)
     }
   }
 
-  async function submit(event) {
-    event.preventDefault()
-    if (!url) {
-      input.current.focus()
-      return setError('Enter a web address like example.com.')
+  async function submit(e) {
+    e.preventDefault()
+    if (!valid || locked) return
+    const group = collections.find((entry) => entry.id === groupId)
+    const fields = { tags: parseTags(tags), collection_id: group?.id || null }
+    if (type === 'link') {
+      Object.assign(fields, { url, title: title.trim(), notes: notes.trim() })
+      if (!unchanged) fields.meta = draft
+    } else if (rows) fields.rows = validRows
+    else {
+      fields.body = text
+      if (image) fields.filename = image.original.name || 'Image'
     }
-    const fields = {
-      url,
-      tags: parseTags(tags),
-      title: title.trim(),
-      notes: notes.trim(),
-      collection_id: group?.id || null,
-    }
-    if (!unchanged) fields.meta = draft
+    const table = type === 'link' ? 'bookmarks' : 'items'
     const saved = item
-      ? await change('bookmarks', 'update', item, fields)
-      : await change('bookmarks', 'add', { ...fields, read: false })
+      ? await change(table, 'update', item, fields, image)
+      : await change(
+          table,
+          'add',
+          type === 'link'
+            ? { ...fields, read: false }
+            : { ...fields, type, id: crypto.randomUUID(), created_at: new Date().toISOString() },
+          null,
+          image,
+        )
     if (saved) {
       close()
       if (!item) navigate(group ? base + '/collections/' + group.id : base)
     }
   }
 
+  function paste(e) {
+    if (e.clipboardData.files.length && e.target.hasAttribute('data-focus')) {
+      e.preventDefault()
+      attach(e.clipboardData.files)
+    }
+  }
   return (
-    <form className="link-editor" onSubmit={submit}>
-      <fieldset disabled={busy}>
-        <LinkPreview url={url} meta={unchanged ? item?.meta : draft} title={title} setTitle={setTitle} />
-        <div className="address-bar">
-          <Icon name="link" />
-          <input
-            ref={input}
-            aria-label="URL"
-            autoFocus
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Paste a link here…"
-            value={address}
-            onChange={(event) => updateAddress(event.target.value)}
-          />
-          {address ? (
-            <button
-              type="button"
-              aria-label="Clear URL"
-              onClick={() => {
-                updateAddress('')
-                input.current.focus()
-              }}
-            >
-              <Icon name="close" />
-            </button>
-          ) : (
-            <button type="button" className="paste" onClick={paste}>
-              Paste
-            </button>
+    <form
+      className="link-editor"
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault()
+          e.currentTarget.requestSubmit()
+        }
+      }}
+      onPaste={paste}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        if (e.dataTransfer.files.length) {
+          e.preventDefault()
+          attach(e.dataTransfer.files)
+        }
+      }}
+    >
+      <div className="composer-body">
+        <fieldset disabled={locked}>
+          {type === 'image' && (
+            <span className="sr-only" role="status">
+              Image ready
+            </span>
           )}
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <div className="link-options">
-          {options.map(([key, icon, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-expanded={panel === key}
-              title={label}
-              onClick={() => setPanel(panel === key ? '' : key)}
-            >
-              {key === 'collection' && group ? <CollectionIcon group={group} /> : <Icon name={icon} />}
-              <span>{label}</span>
+          <input
+            hidden
+            className="image-picker"
+            type="file"
+            ref={picker}
+            accept={imageTypes.join(',')}
+            aria-label="Choose image"
+            onChange={(e) => {
+              attach(Array.from(e.target.files))
+              e.target.value = ''
+            }}
+          />
+          {type === 'image' ? (
+            <SavedImage owner={user?.id} item={item} file={image?.original} full />
+          ) : rows ? (
+            <ChecklistEditor {...{ rows, setRows }} />
+          ) : (
+            <textarea
+              data-focus
+              aria-label={item?.url ? 'URL' : 'Note or link'}
+              rows={url ? 2 : item ? 10 : 5}
+              placeholder="Write a note or paste a link…"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value)
+                if (!e.target.value) {
+                  setManualNote(false)
+                  if (!item) {
+                    setTitle('')
+                    setNotes('')
+                  }
+                }
+                setError('')
+              }}
+            />
+          )}
+          {url && (
+            <div className="mt-4">
+              <LinkPreview
+                url={url}
+                meta={unchanged ? item?.meta : draft}
+                title={title}
+                setTitle={setTitle}
+              />
+              {!item && (
+                <button type="button" onClick={() => setManualNote(true)}>
+                  Keep as note
+                </button>
+              )}
+            </div>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <div className="link-options">
+            {(type === 'image' || (canConvert && !text)) && (
+              <button type="button" onClick={() => picker.current.click()}>
+                <Icon name="image" />
+                {type === 'image' ? 'Replace' : 'Image'}
+              </button>
+            )}
+            {image && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImage(null)
+                  setError('')
+                }}
+              >
+                {item ? 'Undo' : 'Remove'}
+              </button>
+            )}
+            {canConvert && !url && (
+              <button
+                type="button"
+                className={suggested ? 'suggested' : ''}
+                onClick={() => {
+                  setRows(checklistRows(text))
+                  setError('')
+                }}
+              >
+                <Icon name="checklist" />
+                {suggested ? 'Make checklist' : 'Checklist'}
+              </button>
+            )}
+            {rows && !item && (
+              <button
+                type="button"
+                onClick={() => {
+                  const original = checklistRows(text)
+                  if (
+                    rows.some(
+                      (row, i) =>
+                        row.text !== original[i]?.text || row.checked !== original[i]?.checked,
+                    ) ||
+                    rows.length !== original.length
+                  ) {
+                    if (!confirm('Discard checklist edits and restore the original text?')) return
+                  }
+                  setRows(null)
+                }}
+              >
+                Undo checklist
+              </button>
+            )}
+            <button type="button" aria-expanded={more} onClick={() => setMore(!more)}>
+              <Icon name="more" />
+              More
             </button>
-          ))}
-        </div>
-        {panel && (
-          <div key={panel} className="link-details">
-            {panel === 'collection' && (
-              <>
-                <select
-                  autoFocus
-                  aria-label="Collection"
-                  value={group?.id || ''}
-                  onChange={(event) => setGroupId(event.target.value)}
-                >
+          </div>
+          {more && (
+            <div className="link-details grid gap-3">
+              {type === 'image' && (
+                <label>
+                  Caption
+                  <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} />
+                </label>
+              )}
+              {type === 'link' && (
+                <label>
+                  Note
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="What caught your eye?"
+                  />
+                </label>
+              )}
+              <label>
+                Collection
+                <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
                   <option value="">No collection</option>
-                  {collections.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.name}
+                  {collections.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
                     </option>
                   ))}
                 </select>
-                {!collections.length && <p>Create a collection in My Box to organize links here.</p>}
-              </>
-            )}
-            {panel === 'tags' && <TagEditor {...{ links, tags, setTags }} />}
-            {panel === 'notes' && (
-              <textarea
-                autoFocus
-                aria-label="Notes"
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="What caught your eye?"
-                rows={3}
-              />
-            )}
-          </div>
-        )}
-        <button className="btn primary" disabled={!address.trim() || busy}>
+              </label>
+              <div>
+                <label htmlFor="item-tags">Tags</label>
+                <TagEditor {...{ links, tags, setTags }} />
+              </div>
+            </div>
+          )}
+        </fieldset>
+      </div>
+      <div className="save-bar">
+        <button className="btn primary" disabled={!valid || locked}>
           <Icon name={item ? 'check' : 'box'} />
-          {busy ? 'Saving…' : item ? 'Save changes' : 'Save link'}
+          {processing ? 'Preparing…' : busy ? 'Saving…' : item ? 'Save changes' : 'Save'}
         </button>
-      </fieldset>
+      </div>
     </form>
   )
 }

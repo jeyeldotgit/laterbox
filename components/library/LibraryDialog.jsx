@@ -59,8 +59,16 @@ function Surprise({ links, busy, change, close, markOpened }) {
 export default function LibraryDialog(props) {
   const { type, item, close, error, busy } = props
   const ref = useRef(null)
+  const dirty = useRef(false)
+  const initialGroup =
+    (item ? item.collection_id : props.collectionId || props.defaultCollection) || ''
+  const [groupId, setGroupId] = useState(initialGroup)
+  const group = props.collections.find((group) => group.id === groupId)
+  function dismiss() {
+    if (!busy && (!dirty.current || confirm('Discard unsaved changes?'))) close()
+  }
   const titles = {
-    link: item ? 'Edit link' : 'Add link',
+    link: item ? 'Edit ' + item.type : 'Add to ' + (group?.name || 'My Box'),
     collection: item ? 'Edit collection' : 'New collection',
     groups: 'Collections',
     surprise: 'Surprise Me',
@@ -68,9 +76,20 @@ export default function LibraryDialog(props) {
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
-    dialog.querySelector('.address-bar input')?.focus()
-    return () => dialog.close()
-  }, [])
+    dialog.querySelector('[data-focus]')?.focus()
+    const viewport = window.visualViewport
+    function resize() {
+      dialog.style.setProperty('--visible-height', viewport.height * 0.92 + 'px')
+    }
+    if (viewport && type === 'link') {
+      resize()
+      viewport.addEventListener('resize', resize)
+    }
+    return () => {
+      viewport?.removeEventListener('resize', resize)
+      dialog.close()
+    }
+  }, [type])
   return (
     <dialog
       ref={ref}
@@ -78,12 +97,12 @@ export default function LibraryDialog(props) {
       aria-labelledby="dialog-title"
       onCancel={(event) => {
         event.preventDefault()
-        if (!busy) close()
+        dismiss()
       }}
     >
       <div className="flex justify-between items-center mb-6">
         <h2 id="dialog-title">{titles[type]}</h2>
-        <button disabled={busy} aria-label="Close" onClick={close}>
+        <button disabled={busy} aria-label="Close" onClick={dismiss}>
           <Icon name="close" />
         </button>
       </div>
@@ -92,9 +111,11 @@ export default function LibraryDialog(props) {
           <CollectionList {...props} />
         </nav>
       )}
-      {type === 'link' && <LinkForm {...props} />}
+      {type === 'link' && <LinkForm {...props} {...{ dirty, initialGroup, groupId, setGroupId }} />}
       {type === 'collection' && <CollectionForm {...props} />}
-      {type === 'surprise' && <Surprise {...props} />}
+      {type === 'surprise' && (
+        <Surprise {...props} links={props.links.filter((item) => item.url)} />
+      )}
       {type !== 'link' && error && <p role="alert">{error}</p>}
     </dialog>
   )

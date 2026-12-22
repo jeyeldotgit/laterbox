@@ -31,7 +31,7 @@ export default function CollectionForm({ item, collections, busy, change, setErr
   }
 
   async function remove() {
-    if (!confirm('Delete this collection? All saved links will be kept.')) return
+    if (!confirm('Delete this collection? All saved items will be kept.')) return
     if (await change('collections', 'delete', item)) {
       close()
       navigate(base, { replace: true })
