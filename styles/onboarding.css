@@ -447,16 +447,22 @@
 }
 @media (max-width: 800px) {
   .welcome {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
     width: 92%;
     max-width: 510px;
   }
   .welcome header {
+    flex: none;
     height: 68px;
   }
   .welcome main {
     grid-template-columns: 100%;
     grid-template-rows: auto minmax(0, 1fr);
-    margin: 0;
+    flex: none;
+    margin-block: auto;
     border-radius: 21px;
     box-shadow: 4px 5px;
   }
