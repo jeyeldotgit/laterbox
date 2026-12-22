@@ -144,14 +144,14 @@ export default function Home() {
         <section id="faq" className="max-w-3xl mx-auto px-6 py-20">
           <h2>FAQ</h2>
           {questions.map(([question, answer]) => (
-            <details key={question} className="border-t-2 last:border-b-2 py-5">
+            <details key={question} className="py-5">
               <summary className="cursor-pointer font-bold text-xl">{question}</summary>
               <p className="pt-3">{answer}</p>
             </details>
           ))}
         </section>
       </main>
-      <footer className="wrap flex justify-between items-center py-8 border-t-2">
+      <footer className="wrap flex justify-between items-center py-8">
         <Brand />
         <a href="#how">How it works</a>
       </footer>
