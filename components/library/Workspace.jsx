@@ -9,6 +9,7 @@ import { ExtensionReminder } from '../onboarding/ExtensionOffer'
 import { useLibrary } from '../../hooks/useLibrary'
 import { supabase } from '../../services/supabase'
 import { deviceLibrary } from '../../services/library'
+import { pendingImports } from '../../utils/items'
 import Brand from '../Brand'
 import Icon from '../Icon'
 import Navigation, { AccountAction } from './Navigation'
@@ -77,8 +78,7 @@ function Shell({ user, signedIn, profile, setProfile }) {
   const [dialog, setDialog] = useState(null)
   const [device] = useState(deviceLibrary)
   const [imported, setImported] = useState(false)
-  const imports =
-    user && !imported ? device.links.filter((item) => !links.some((link) => link.url === item.url)) : []
+  const imports = user && !imported ? pendingImports(device.links, links) : []
 
   function open(type, item) {
     setError('')
@@ -166,17 +166,18 @@ function Shell({ user, signedIn, profile, setProfile }) {
           {!inSettings && !loading && !issue && imports.length > 0 && (
             <div className="import-prompt mb-7 flex flex-wrap gap-4 items-center justify-between p-4 rounded-xl border-2 bg-[#cff45e]">
               <span>
-                Copy {imports.length} device-only {imports.length === 1 ? 'link' : 'links'} to{' '}
+                Copy {imports.length} device-only {imports.length === 1 ? 'item' : 'items'} to{' '}
                 <strong className="break-all">{user.email}</strong>?
               </span>
               <button
                 disabled={busy}
                 className="btn dark"
                 onClick={async () => {
-                  if (await change('bookmarks', 'import', imports, device.collections)) setImported(true)
+                  if (await change('bookmarks', 'import', imports, device.collections))
+                    setImported(true)
                 }}
               >
-                Import links
+                Import items
               </button>
             </div>
           )}

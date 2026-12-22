@@ -3,6 +3,7 @@ import { exportBookmarks } from '../../utils/export'
 import Icon from '../Icon'
 
 export default function Account({ user, logout, signedIn, links, collections, base }) {
+  const bookmarks = links.filter(item => item.url)
   return (
     <div className="account-settings">
       <h2>Export bookmarks</h2>
@@ -12,8 +13,8 @@ export default function Account({ user, logout, signedIn, links, collections, ba
           <button
             className="btn"
             key={format}
-            disabled={!links.length}
-            onClick={() => exportBookmarks(links, collections, format)}
+            disabled={!bookmarks.length}
+            onClick={() => exportBookmarks(bookmarks, collections, format)}
           >
             <Icon name="download" />
             {format.toUpperCase()}

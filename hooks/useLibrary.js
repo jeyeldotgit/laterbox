@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchLibrary, persist, importDevice } from '../services/library'
+import { fetchLibrary, persist, importDevice, retryCleanup } from '../services/library'
 import { preview } from './usePreview'
 
 export function useLibrary(owner) {
@@ -16,7 +16,12 @@ export function useLibrary(owner) {
       const rows = await fetchLibrary(owner)
       if (request === version.current) {
         setLibrary(rows)
-        setIssue('')
+        if (!rows.legacy) retryCleanup(owner, rows.links).catch(console.error)
+        setIssue(
+          rows.legacy
+            ? 'New item types need database migration 005. Existing links are available.'
+            : '',
+        )
       }
     } catch {
       if (request === version.current)
@@ -41,7 +46,7 @@ export function useLibrary(owner) {
     }
   }, [owner, refresh])
 
-  const missing = library.links.find((link) => !link.meta || link.meta.pending)
+  const missing = library.links.find((link) => link.url && (!link.meta || link.meta.pending))
   useEffect(() => {
     if (!missing) return
     let active = true
@@ -60,20 +65,27 @@ export function useLibrary(owner) {
     }
   }, [owner, missing?.id, missing?.url, refresh])
 
-  async function change(table, operation, item, patch) {
+  async function change(table, operation, item, patch, image) {
     if (busy) return false
+    if (library.legacy && table === 'items') {
+      setError('Apply database migration 005 to save notes, images and checklists.')
+      return false
+    }
     setBusy(true)
     setError('')
     try {
       if (operation === 'import') await importDevice(owner, item, patch)
-      else await persist(owner, table, operation, item, patch)
+      else await persist(owner, table, operation, item, patch, image)
       await refresh()
       return true
     } catch (err) {
+      if (operation === 'import') await refresh()
       setError(
-        err.code === '23505'
-          ? 'Already saved in your box.'
-          : 'Could not save changes. Please try again.',
+        err.name === 'QuotaExceededError'
+          ? 'Device storage is full. Free up space and try again.'
+          : err.code === '23505'
+            ? 'Already saved in your box.'
+            : 'Could not save changes. Please try again.',
       )
       return false
     } finally {
