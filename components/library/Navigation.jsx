@@ -40,6 +40,23 @@ export function CollectionList({ collections, base, open, close }) {
   )
 }
 
+export function AccountAction({ user, signedIn, logout }) {
+  if (user)
+    return (
+      <button title="Log out" aria-label="Log out" onClick={() => logout()}>
+        <Icon name="logout" />
+        <span>Log out</span>
+      </button>
+    )
+  const label = signedIn ? 'My account' : 'Log in'
+  return (
+    <NavLink to={signedIn ? '/box' : '/auth'} end title={label} aria-label={label}>
+      <Icon name="person" />
+      <span>{label}</span>
+    </NavLink>
+  )
+}
+
 export default function Navigation({
   base,
   collections,
@@ -100,17 +117,7 @@ export default function Navigation({
               </small>
             </div>
           </div>
-          {user ? (
-            <button title="Log out" aria-label="Log out" onClick={() => logout()}>
-              <Icon name="logout" />
-              <span>Log out</span>
-            </button>
-          ) : (
-            <NavLink to={signedIn ? '/box' : '/auth'} end title={signedIn ? 'My account' : 'Log in'}>
-              <Icon name="person" />
-              <span>{signedIn ? 'My account' : 'Log in'}</span>
-            </NavLink>
-          )}
+          <AccountAction {...{ user, signedIn, logout }} />
         </div>
       </nav>
       <nav className="dock" aria-label="Mobile library">

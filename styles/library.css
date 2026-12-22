@@ -120,8 +120,6 @@
 }
 .library header {
   display: none;
-  border-bottom: 2px solid;
-  padding: 0 3%;
 }
 .library .brand {
   font-size: 32px;
@@ -459,6 +457,7 @@ legend {
 @media (max-width: 900px) {
   .workspace {
     display: block;
+    min-height: 0;
   }
   .rail,
   .library .desktop-add,
@@ -474,7 +473,7 @@ legend {
     font-size: 26px;
   }
   .workspace main {
-    padding: 28px 5% 96px;
+    padding: 16px 5% calc(96px + env(safe-area-inset-bottom));
   }
   .dock {
     display: grid;
@@ -546,8 +545,47 @@ legend {
     font-size: 16px;
   }
 }
-.library .mobile-avatar {
-  display: none;
+.avatar {
+  width: 44px;
+  height: 44px;
+  display: block;
+  flex-shrink: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.mobile-account {
+  inset: 64px 5% auto auto;
+  margin: 0;
+  max-height: calc(100dvh - 80px);
+  padding: 6px;
+  background: var(--paper, #fffdf8);
+  color: inherit;
+  border: 2px solid;
+  border-radius: 16px;
+  box-shadow: 3px 4px var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.mobile-account a,
+.mobile-account button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.mobile-account :is(a, button):is(:hover, :focus-visible) {
+  background: var(--cream);
+  color: var(--blue);
+}
+@media (max-width: 420px) {
+  .library .brand {
+    font-size: clamp(21px, 6.4vw, 26px);
+  }
 }
 .rail {
   display: flex;
@@ -653,9 +691,6 @@ legend {
   padding: 8px 0 0;
 }
 @media (max-width: 900px) {
-  .library .mobile-avatar {
-    display: block;
-  }
   .rail {
     display: none;
   }
