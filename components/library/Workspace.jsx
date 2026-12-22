@@ -10,7 +10,8 @@ import { useLibrary } from '../../hooks/useLibrary'
 import { supabase } from '../../services/supabase'
 import { deviceLibrary } from '../../services/library'
 import Brand from '../Brand'
-import Navigation from './Navigation'
+import Icon from '../Icon'
+import Navigation, { AccountAction } from './Navigation'
 import LibraryDialog from './LibraryDialog'
 import '../../styles/library.css'
 
@@ -135,9 +136,22 @@ function Shell({ user, signedIn, profile, setProfile }) {
     <div className={'library' + (collapsed ? ' compact' : '')}>
       <header className="flex items-center justify-between">
         <Brand to={base} />
-        <Link className="mobile-avatar" aria-label="Profile & Settings" to={base + '/settings'}>
+        <button aria-label="Account menu" popoverTarget="mobile-account">
           <Avatar kind={profile.avatar} photo={user?.user_metadata?.avatar_url} />
-        </Link>
+        </button>
+        <nav
+          id="mobile-account"
+          className="mobile-account"
+          aria-label="Account"
+          popover="auto"
+          onClick={(event) => event.currentTarget.hidePopover()}
+        >
+          <Link to={base + '/settings'}>
+            <Icon name="settings" />
+            Profile &amp; Settings
+          </Link>
+          <AccountAction {...{ user, signedIn, logout }} />
+        </nav>
       </header>
       <div className="workspace">
         <Navigation {...context} collapsed={collapsed} toggle={toggleSidebar} />

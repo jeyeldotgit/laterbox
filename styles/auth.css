@@ -1,8 +1,15 @@
+.auth {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:1fr auto 1fr;
+  min-height:100dvh;
+}
 .auth main {
   display:grid;
   grid-template-columns: 46% 54%;
   max-width:980px;
-  margin:clamp(20px,5vh,70px) auto 0;
+  width:100%;
+  justify-self:center;
   border:3px solid;
   border-radius:28px;
   overflow:hidden;
@@ -29,7 +36,7 @@
 .auth [role=alert] {color:#a12b10;font-weight:650}
 .auth button:disabled {cursor:wait}
 @media(max-width:800px){
-  .auth main {display:block;max-width:480px;margin-top:15px}
+  .auth main {display:block;max-width:480px}
   .poster {display:flex;padding:12px 22px;justify-content:center;align-items:center;border:0;border-bottom:3px solid;gap:14px}
   .poster img {width:32%;max-width:105px}
   .poster h2 {font-size:clamp(24px,6vw,34px);text-align:left}
