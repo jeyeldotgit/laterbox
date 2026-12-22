@@ -3,6 +3,7 @@ import { Link, useOutletContext, useLocation } from 'react-router'
 import Icon from '../components/Icon'
 import BookmarkCard from '../components/library/BookmarkCard'
 import { CollectionIcon } from '../components/library/Navigation'
+import { itemTitle, matches } from '../utils/items'
 import { selectLinks } from '../utils/links'
 
 export default function Library({ view }) {
@@ -12,6 +13,7 @@ export default function Library({ view }) {
 }
 
 function LibraryView({
+  user,
   view,
   base,
   collectionId,
@@ -30,19 +32,11 @@ function LibraryView({
   const group = groups.get(collectionId)
   if (collectionId && !group) return <Link to={base}>Collection unavailable. Return to My Box</Link>
   const section = selectLinks(links, view, collectionId)
-  const visible = section.filter(
-    (item) =>
-      (filter === 'All' || item.read === (filter === 'Read')) &&
-      [item.url, item.title, item.notes, item.meta?.title, item.meta?.description, ...item.tags]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  )
+  const visible = section.filter((item) => matches(item, filter, query))
   if (order === 'Oldest first') visible.reverse()
   if (order === 'Alphabetical') {
-    const title = (item) => item.title || item.meta?.title || new URL(item.url).hostname
     visible.sort((a, b) =>
-      title(a).localeCompare(title(b), undefined, { sensitivity: 'base', numeric: true }),
+      itemTitle(a).localeCompare(itemTitle(b), undefined, { sensitivity: 'base', numeric: true }),
     )
   }
   const titles = {
@@ -56,10 +50,10 @@ function LibraryView({
     collection: group?.name,
   }
   const hints = {
-    box: 'Add a link to save something for later.',
-    favorites: 'Star a saved link to see it here.',
-    archive: 'Archived links will appear here.',
-    collection: 'Add a link or move one here with Edit link.',
+    box: 'Add a link, note, image or checklist for later.',
+    favorites: 'Star a saved item to see it here.',
+    archive: 'Archived items will appear here.',
+    collection: 'Add something here or move a saved item into this collection.',
   }
 
   return (
@@ -94,7 +88,7 @@ function LibraryView({
           </button>
           <button className="btn primary desktop-add" onClick={() => open('link')}>
             <Icon name="plus" />
-            Add link
+            Add
           </button>
         </div>
       </div>
@@ -105,24 +99,34 @@ function LibraryView({
               <Icon name="search" />
               <input
                 type="search"
-                aria-label="Search links"
-                placeholder="Search links, tags or notes"
+                aria-label="Search items"
+                placeholder="Search your box"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
-            <div className="flex gap-2">
-              {['All', 'Unread', 'Read'].map((name) => (
-                <button key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>
-                  {name}
-                  {name === 'All' && ' (' + section.length + ')'}
-                </button>
-              ))}
-            </div>
+            <label className="item-filter">
+              <Icon name="box" />
+              <select
+                aria-label="Filter items"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                <option value="All">All ({section.length})</option>
+                <option value="link">Links</option>
+                <option value="note">Notes</option>
+                <option value="image">Images</option>
+                <option value="checklist">Checklists</option>
+                <optgroup label="Links">
+                  <option value="Unread">Unread</option>
+                  <option value="Read">Read</option>
+                </optgroup>
+              </select>
+            </label>
             <label>
               <Icon name="sort" />
               <select
-                aria-label="Sort links"
+                aria-label="Sort items"
                 value={order}
                 onChange={(event) => setOrder(event.target.value)}
               >
@@ -132,11 +136,12 @@ function LibraryView({
               </select>
             </label>
           </div>
-          {!visible.length && <p className="py-8 text-center">No matching links.</p>}
+          {!visible.length && <p className="py-8 text-center">No matching items.</p>}
           <ul className={profile.library_view === 'list' ? 'cards list-view' : 'cards'}>
             {visible.map((item) => (
               <BookmarkCard
-                key={item.url}
+                key={item.type + item.id}
+                owner={user?.id}
                 item={item}
                 group={groups.get(item.collection_id)}
                 {...{ busy, open, change, markOpened }}
