@@ -23,12 +23,12 @@ function Arrow({ diagonal = false }) {
 const steps = [
   [
     'Save',
-    'Paste a link to an article, video, or anything else you want to revisit.',
+    'Paste a link, write a note, add an image or make a checklist.',
     <path d="m12 8 46 26-21 4-11 19Z M44 45l11 13M35 12l4-8M48 20l10-6" />,
   ],
   [
     'Organize',
-    'Add your own tags so you can find links by topic, project, or mood.',
+    'Add your own tags so you can find things by topic, project, or mood.',
     <>
       <path d="M6 14 34 5l27 27-28 28L6 33Z" />
       <circle cx="22" cy="21" r="5" fill="#171412" />
@@ -46,11 +46,11 @@ const steps = [
 const questions = [
   [
     'What can I save?',
-    'Any public web link, from a long read to a recipe, video, or playlist. Paste its address into your box and add optional tags.',
+    'Save public links, plain text notes, checklists and images. Add one JPEG, PNG or WebP up to 10 MB per image.',
   ],
   [
-    'Where are my links stored?',
-    'Sign in to access your links on any device. Device-only links stay in this browser until you import them into your account.',
+    'Where are my items stored?',
+    'Sign in to access your box on any device. Device-only items stay in this browser until you import them into your account.',
   ],
   [
     'Do I need an account?',
@@ -98,8 +98,7 @@ export default function Home() {
               </span>
             </h1>
             <p>
-              One cozy home for all your links. Save articles, videos, and more, then come back when you
-              have time.
+              One cozy home for links, notes, images and checklists. Come back when you have time.
             </p>
             <Link to="/auth" className="btn primary">
               Start saving <Arrow />
@@ -162,7 +161,12 @@ export default function Home() {
 function Rays() {
   return (
     <svg width="0.8em" height="0.9em" viewBox="0 0 40 46" aria-hidden="true">
-      <path d="m6 6 17 10M3 28l18-1M15 43l12-8" stroke="#ff5a36" strokeWidth="6" strokeLinecap="round" />
+      <path
+        d="m6 6 17 10M3 28l18-1M15 43l12-8"
+        stroke="#ff5a36"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
     </svg>
   )
 }

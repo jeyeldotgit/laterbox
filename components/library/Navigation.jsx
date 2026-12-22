@@ -123,7 +123,7 @@ export default function Navigation({
       <nav className="dock" aria-label="Mobile library">
         {entry(sections[0])}
         {entry(sections[1])}
-        <button className="add" aria-label="Add link" onClick={() => open('link')}>
+        <button className="add" aria-label="Add" onClick={() => open('link')}>
           <Icon name="plus" />
         </button>
         {entry(sections[2])}

@@ -1,12 +1,18 @@
 .library dialog.link-dialog {
   width: min(94%, 540px);
-  max-height: 92dvh;
+  max-height: min(92dvh, var(--visible-height, 92dvh));
   background: var(--cream);
 }
-.link-dialog h2 {
+.library dialog.link-dialog h2 {
   letter-spacing: -0.05em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(24px, 8vw, 34px);
 }
 .link-dialog button[aria-label='Close'] {
+  flex: none;
   width: 36px;
   height: 36px;
   border: 2px solid;
@@ -19,58 +25,14 @@
 [data-theme='dark'] .link-editor {
   --surface: #171412;
 }
-.link-art,
 .link-preview {
   border: 2px solid var(--ink);
   border-radius: 18px;
   overflow: hidden;
   margin-bottom: 20px;
-  background: var(--accent);
-  color: var(--ink);
   position: relative;
   height: 150px;
   animation: reveal 0.3s ease-out;
-}
-.link-art > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.link-art img {
-  position: absolute;
-  width: 36%;
-  height: 92%;
-  object-fit: contain;
-  top: 4%;
-  left: 60%;
-}
-.flying-link {
-  position: absolute;
-  left: 13%;
-  top: 33%;
-  width: 14%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  background: var(--lime);
-  border: 2.5px solid;
-  border-radius: 24%;
-  rotate: -14deg;
-  box-shadow: 3px 4px;
-  animation: float-link 3s ease-in-out infinite;
-}
-.flying-link svg {
-  width: 60%;
-  height: 60%;
-}
-@keyframes float-link {
-  50% {
-    translate: 6% -11%;
-    rotate: -5deg;
-  }
-}
-.link-preview {
   display: flex;
   background: var(--surface);
   color: inherit;
@@ -153,40 +115,6 @@
   border-radius: 8px;
   font-weight: 700;
 }
-.address-bar {
-  display: flex;
-  align-items: center;
-  padding: 6px 8px 6px 15px;
-  border: 2px solid;
-  border-radius: 14px;
-  background: var(--surface);
-  gap: 10px;
-}
-.address-bar:focus-within {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
-}
-.library dialog .address-bar input {
-  padding: 8px 0;
-  flex: 1;
-  border: none;
-  background: none;
-  outline: none;
-  margin: 0;
-  border-radius: 0;
-}
-.address-bar button {
-  height: 36px;
-  min-width: 36px;
-}
-.address-bar .paste {
-  background: #2f4bff;
-  color: #fff6e5;
-  border: 2px solid var(--ink);
-  border-radius: 9px;
-  font-size: 14px;
-  padding: 0 13px;
-}
 .link-options,
 .tag-suggestions {
   display: flex;
@@ -241,7 +169,7 @@
 }
 .library .link-editor .primary {
   width: 100%;
-  margin-top: 24px;
+  margin-top: 16px;
 }
 @media (max-width: 540px) {
   .library dialog.link-dialog {
@@ -264,11 +192,6 @@
   .preview-copy p {
     -webkit-line-clamp: 1;
   }
-  .address-bar {
-    padding-left: 10px;
-    gap: 7px;
-  }
-  .link-art,
   .link-preview {
     height: 118px;
   }
@@ -281,9 +204,6 @@
   }
 }
 @media (max-height: 550px) {
-  .link-art {
-    display: none;
-  }
   .link-preview {
     height: 94px;
     margin-bottom: 12px;
@@ -293,5 +213,68 @@
   }
   .link-dialog > div:first-child {
     margin-bottom: 12px;
+  }
+}
+
+.link-editor fieldset {
+  min-width: 0;
+}
+.link-editor textarea {
+  resize: vertical;
+  max-height: 50dvh;
+}
+.link-editor .suggested {
+  background: #b9c4ff;
+  color: var(--ink);
+}
+.full-image img {
+  width: 100%;
+  max-height: 45dvh;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.save-bar {
+  flex: none;
+  padding-bottom: 6px;
+}
+.link-editor .check-row button {
+  min-width: 32px;
+  min-height: 40px;
+}
+
+.library dialog input.image-picker {
+  display: none;
+}
+
+.library dialog.link-dialog[open],
+.link-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.composer-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  margin: -6px;
+}
+@media (max-width: 360px) {
+  .library dialog.link-dialog {
+    max-width: 94%;
+    padding-inline: 12px;
+  }
+  .library .link-options button {
+    padding-inline: 5px;
+  }
+  .link-options {
+    gap: 4px;
+  }
+}
+@media (max-height: 500px) {
+  .library .link-editor textarea[data-focus] {
+    max-height: 28dvh;
+  }
+  .link-options {
+    margin-top: 12px;
   }
 }

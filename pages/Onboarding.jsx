@@ -196,7 +196,7 @@ function FirstSave({ next }) {
       <h1>
         Save your <b>first link.</b>
       </h1>
-      <p>Try an article, a video, or a recipe you’ve been meaning to make.</p>
+      <p>Start with a link or skip ahead to save notes, images and checklists in My Box.</p>
       <input
         aria-label="Link"
         inputMode="url"
