@@ -233,6 +233,11 @@ export default function BookmarkCard({
       }}
       className={'bookmark living-card kind-' + type}
     >
+      {item.pinned && (
+        <span className="card-pin" role="img" aria-label="Pinned" title="Pinned">
+          <Icon name="pin" />
+        </span>
+      )}
       {shelf ? (
         <>
           <Shelf {...{ item, owner, linkProps, group }} edit={preview} />

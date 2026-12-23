@@ -82,6 +82,10 @@ export default function CardActions({ item, busy, change, update, edit, shelf, o
           <Icon name="edit" />
           Edit {item.type === 'pdf' ? 'PDF' : item.type}
         </button>
+        <button disabled={busy} onClick={() => choose(() => update({ pinned: !item.pinned }))}>
+          <Icon name="pin" />
+          {item.pinned ? 'Unpin' : 'Pin to top'}
+        </button>
         {!item.archived && (
           <button disabled={busy} onClick={() => choose(() => open('reminder', item))}>
             <Icon name="bell" />

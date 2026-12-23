@@ -56,6 +56,18 @@ export function matches(item, filter, query) {
     .includes(query.trim().toLowerCase())
 }
 
+export function visibleItems(section, filter, query, order) {
+  const visible = section.filter((item) => matches(item, filter, query))
+  if (order === 'Oldest first') visible.reverse()
+  if (order === 'Alphabetical') {
+    visible.sort((a, b) =>
+      itemTitle(a).localeCompare(itemTitle(b), undefined, { sensitivity: 'base', numeric: true }),
+    )
+  }
+  // Stable sorting preserves the selected order within each group.
+  return visible.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
+}
+
 export function pendingImports(device, account) {
   const keys = new Set(account.map((item) => item.url || item.id))
   return device.filter((item) => !keys.has(item.url || item.id))
