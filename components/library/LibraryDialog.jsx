@@ -4,10 +4,10 @@ import Icon from '../Icon'
 import CollectionForm from './CollectionForm'
 import LinkInfo from './LinkInfo'
 import { NavLink } from 'react-router'
-import { CollectionIcon } from './Navigation'
+import { NavArt } from './NavArt'
 import '../../styles/collection-sheet.css'
 
-function CollectionGrid({ collections, links, base, close, open }) {
+function CollectionGrid({ collections, links, base, close }) {
   const counts = new Map()
   for (const { archived, collection_id: id } of links) {
     if (id && !archived) counts.set(id, (counts.get(id) || 0) + 1)
@@ -16,7 +16,7 @@ function CollectionGrid({ collections, links, base, close, open }) {
     <>
       {collections.length ? (
         <nav className="collection-grid" aria-label="Choose a collection">
-          {collections.map((group) => {
+          {collections.map((group, index) => {
             const count = counts.get(group.id) || 0
             return (
               <NavLink
@@ -26,9 +26,9 @@ function CollectionGrid({ collections, links, base, close, open }) {
                 title={group.name}
                 aria-label={group.name}
                 aria-describedby={'count-' + group.id}
-                style={{ '--folder': group.color }}
+                style={{ '--folder': group.color, animationDelay: Math.min(index, 8) * 42 + 'ms' }}
               >
-                <CollectionIcon group={group} />
+                <NavArt {...group} />
                 <strong>{group.name}</strong>
                 <small id={'count-' + group.id}>
                   {count} {count === 1 ? 'item' : 'items'}
@@ -41,9 +41,6 @@ function CollectionGrid({ collections, links, base, close, open }) {
       ) : (
         <p>Keep related saves together in your first collection.</p>
       )}
-      <button className="btn primary" onClick={() => open('collection')}>
-        <Icon name="plus" /> New collection
-      </button>
     </>
   )
 }
@@ -104,7 +101,17 @@ export default function LibraryDialog(props) {
   const groups = type === 'groups'
   const drag = useRef(null)
   function dismiss() {
-    if (!busy) close()
+    if (busy) return
+    if (!groups || matchMedia('(prefers-reduced-motion:reduce)').matches) return close()
+    const sheet = ref.current
+    sheet
+      .animate([{ opacity: 1 }, { translate: '0 100%', opacity: 0 }], {
+        duration: 185,
+        easing: 'ease-in',
+      })
+      .finished.then(() => {
+        if (sheet.isConnected) close()
+      })
   }
   const titles = {
     collection: item ? 'Edit collection' : 'New collection',
@@ -128,7 +135,8 @@ export default function LibraryDialog(props) {
         if (
           event.clientY < bounds.top ||
           event.clientX < bounds.left ||
-          event.clientX > bounds.right
+          event.clientX > bounds.right ||
+          event.clientY > bounds.bottom
         )
           dismiss()
       }}
@@ -140,18 +148,36 @@ export default function LibraryDialog(props) {
       <div
         className={groups ? 'collection-head' : 'flex justify-between items-center mb-6'}
         onPointerDown={(event) => {
-          if (groups && event.pointerType === 'touch' && !event.target.closest('button')) {
+          if (groups && !event.target.closest('button')) {
             drag.current = event.clientY
             event.currentTarget.setPointerCapture(event.pointerId)
           }
         }}
-        onPointerCancel={() => (drag.current = null)}
+        onPointerMove={(event) => {
+          if (drag.current !== null)
+            ref.current.style.translate = '0 ' + Math.max(0, event.clientY - drag.current) + 'px'
+        }}
+        onPointerCancel={() => {
+          drag.current = null
+          ref.current.style.translate = ''
+        }}
         onPointerUp={(event) => {
           if (drag.current !== null && event.clientY - drag.current > 65) dismiss()
+          else ref.current.style.translate = ''
           drag.current = null
         }}
       >
         <h2 id="dialog-title">{titles[type]}</h2>
+        {groups && (
+          <button
+            className="new-folder"
+            title="New collection"
+            aria-label="New collection"
+            onClick={() => props.open('collection')}
+          >
+            <Icon name="plus" />
+          </button>
+        )}
         <button disabled={busy} aria-label="Close" onClick={dismiss}>
           <Icon name="close" />
         </button>
