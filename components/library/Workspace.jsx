@@ -1,7 +1,7 @@
 import Avatar from '../settings/Avatar'
 import { defaults, saveSettings } from '../../services/settings'
 import { useTheme } from '../../hooks/useTheme'
-import { useState, useLayoutEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import { Link, Navigate, Outlet, useParams, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../../hooks/session'
 import { useProfile } from '../../hooks/useProfile'
@@ -9,6 +9,7 @@ import { ExtensionReminder } from '../onboarding/ExtensionOffer'
 import { useLibrary } from '../../hooks/useLibrary'
 import { supabase } from '../../services/supabase'
 import { deviceLibrary } from '../../services/library'
+import { quickAccessKey } from '../../utils/navigation'
 import { pendingImports } from '../../utils/items'
 import { cardFeedback, reactToSave } from './navigationMotion'
 import Brand from '../Brand'
@@ -106,12 +107,31 @@ function Shell({ user, signedIn, profile, setProfile }) {
   )
   const [dialog, setDialog] = useState(null)
   useLayoutEffect(() => {
-    if (!loading && state?.incoming) {
+    if (loading) return
+    if (state?.quickAccess === 'capture') {
+      setDialog({ type: 'link' })
+      navigate(pathname, { replace: true, state: null })
+    } else if (state?.incoming) {
       if (state.owner === (user?.id || null)) setDialog({ type: 'link', incoming: state.incoming })
       else setError('Your account changed. Share again to choose a destination.')
       navigate(pathname, { replace: true, state: null })
     }
   }, [loading, state, pathname, navigate, user?.id, setError])
+  useEffect(() => {
+    if (loading || dialog || busy || inSettings) return
+    function handleKey(event) {
+      const quickAccess = quickAccessKey(event)
+      if (!quickAccess || document.querySelector(':is(dialog[open], :popover-open, .shortcut-backdrop)'))
+        return
+      event.preventDefault()
+      setError('')
+      setReceipt(null)
+      if (quickAccess === 'capture') setDialog({ type: 'link' })
+      else navigate(base, { state: { quickAccess }, replace: pathname === base })
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [base, pathname, navigate, loading, dialog, busy, inSettings, setError])
   const [device] = useState(deviceLibrary)
   const [imported, setImported] = useState(false)
   const imports = user && !imported ? pendingImports(device.links, links) : []
