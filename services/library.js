@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { readImage, writeImage, removeImage } from './images'
+import { readAsset, writeAsset, removeAsset } from './attachments'
 
 const storageKey = 'laterbox'
 
@@ -54,11 +54,7 @@ export async function fetchLibrary(owner) {
   try {
     results = await Promise.all([
       fetchRows(owner, 'bookmarks', fields + ',created_at'),
-      fetchRows(
-        owner,
-        'items',
-        'id,created_at,type,body,rows,asset,filename,tags,favorite,archived,collection_id',
-      ),
+      fetchRows(owner, 'items', '*'),
       fetchCollections(owner),
     ])
   } catch (error) {
@@ -85,7 +81,9 @@ function saveLocal(table, operation, item, patch) {
   const isLink = table === 'bookmarks'
   const rows = table === 'collections' ? library.collections : library.links
   const index = rows.findIndex((row) =>
-    isLink ? row.url === item.url : row.id === item.id && row.type === item.type,
+    isLink
+      ? row.url === item.url && (!item.id || row.id === item.id)
+      : row.id === item.id && row.type === item.type,
   )
   if (operation !== 'add' && index < 0) throw new Error('Item removed')
   const url = operation === 'add' ? item.url : patch?.url
@@ -99,6 +97,7 @@ function saveLocal(table, operation, item, patch) {
   const collectionId = (operation === 'add' ? item : patch)?.collection_id
   if (collectionId && !library.collections.some((group) => group.id === collectionId))
     throw new Error('Missing collection')
+  if (operation === 'add' && table === 'items' && index >= 0) return
   if (operation === 'add')
     rows.unshift(
       isLink
@@ -117,13 +116,14 @@ function saveLocal(table, operation, item, patch) {
     }
   }
   localStorage.setItem(storageKey, JSON.stringify(library))
+  if (operation === 'add') return rows[0]
 }
 
-// If a connection drops after a write, verify that the image isn't referenced
+// If a connection drops after a write, verify that the attachment isn't referenced
 // before removing it. Retry failed cleanup on the next successful refresh.
 const cleanupKey = (owner) => 'laterbox:cleanup:' + (owner || 'local')
 
-async function cleanupImage(owner, asset, verify = false) {
+async function cleanupAsset(owner, asset, verify = false) {
   const key = cleanupKey(owner)
   try {
     if (owner && verify) {
@@ -135,9 +135,9 @@ async function cleanupImage(owner, asset, verify = false) {
         .throwOnError()
       if (data.length) return
     }
-    await removeImage(owner, asset)
+    await removeAsset(owner, asset)
   } catch (error) {
-    console.error('Image cleanup failed', error)
+    console.error('Asset cleanup failed', error)
     const pending = JSON.parse(localStorage.getItem(key) || '[]')
     if (!pending.includes(asset)) localStorage.setItem(key, JSON.stringify([...pending, asset]))
   }
@@ -149,25 +149,36 @@ export async function retryCleanup(owner, links) {
   if (!pending.length) return
   localStorage.removeItem(key)
   for (const asset of pending) {
-    if (!links.some((item) => item.asset === asset)) await cleanupImage(owner, asset, true)
+    if (!links.some((item) => item.asset === asset)) await cleanupAsset(owner, asset, true)
   }
 }
 
-export async function persist(owner, table, operation, item, patch, image) {
-  const asset = image && crypto.randomUUID()
-  if (image) {
+export async function persist(owner, table, operation, item, patch, attachment) {
+  const asset = attachment && crypto.randomUUID()
+  if (attachment) {
     if (operation === 'add') item = { ...item, asset }
     else patch = { ...patch, asset }
   }
   try {
-    if (image) await writeImage(owner, asset, image)
-    await saveRow(owner, table, operation, item, patch)
+    if (attachment) await writeAsset(owner, asset, attachment)
+    const saved = await saveRow(owner, table, operation, item, patch)
+    if (operation === 'add') return saved
   } catch (error) {
-    if (image) await cleanupImage(owner, asset, !error.code)
+    if (attachment) await cleanupAsset(owner, asset, !error.code)
+    // A retry can follow a successful insert whose response was lost.
+    if (owner && operation === 'add' && table === 'items' && error.code === '23505') {
+      const { data } = await supabase
+        .from('items')
+        .select('id')
+        .eq('user_id', owner)
+        .eq('id', item.id)
+        .throwOnError()
+      if (data.some((row) => row.id === item.id)) return
+    }
     throw error
   }
-  if (item.asset && (operation === 'delete' || (image && operation === 'update'))) {
-    await cleanupImage(owner, item.asset)
+  if (item.asset && (operation === 'delete' || (attachment && operation === 'update'))) {
+    await cleanupAsset(owner, item.asset)
   }
 }
 
@@ -175,8 +186,13 @@ async function saveRow(owner, table, operation, item, patch) {
   if (!owner) return saveLocal(table, operation, item, patch)
   const target = supabase.from(table)
   if (operation === 'add') {
-    await target.insert({ ...item, user_id: owner }).throwOnError()
-    return
+    const insert = target.insert({ ...item, user_id: owner })
+    if (table === 'bookmarks') {
+      const { data } = await insert.select('id').single().throwOnError()
+      return { ...item, id: data.id }
+    }
+    await insert.throwOnError()
+    return item
   }
   let query = operation === 'delete' ? target.delete() : target.update(patch)
   query = query.eq('user_id', owner).eq('id', item.id)
@@ -220,18 +236,13 @@ export async function importDevice(owner, links, collections) {
       .upsert(rows.reverse(), { onConflict: 'user_id,url_key', ignoreDuplicates: true })
       .throwOnError()
   for (const item of links.filter((row) => !row.url)) {
-    try {
-      const image = item.asset
-        ? {
-            original: await readImage(null, item.asset, 'original'),
-            thumb: await readImage(null, item.asset, 'thumb'),
-          }
-        : null
-      await persist(owner, 'items', 'add', { ...item }, null, image)
-    } catch (error) {
-      // A previous partial import may already have copied this device ID.
-      if (error.code !== '23505') throw error
-    }
+    const attachment = item.asset
+      ? {
+          original: await readAsset(null, item.asset, 'original'),
+          thumb: item.type === 'image' ? await readAsset(null, item.asset, 'thumb') : null,
+        }
+      : null
+    await persist(owner, 'items', 'add', { ...item }, null, attachment)
   }
 }
 

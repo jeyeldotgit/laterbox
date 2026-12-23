@@ -65,7 +65,7 @@ export function useLibrary(owner) {
     }
   }, [owner, missing?.id, missing?.url, refresh])
 
-  async function change(table, operation, item, patch, image) {
+  async function change(table, operation, item, patch, attachment) {
     if (busy) return false
     if (library.legacy && table === 'items') {
       setError('Apply database migration 005 to save notes, images and checklists.')
@@ -74,18 +74,21 @@ export function useLibrary(owner) {
     setBusy(true)
     setError('')
     try {
+      let saved
       if (operation === 'import') await importDevice(owner, item, patch)
-      else await persist(owner, table, operation, item, patch, image)
+      else saved = await persist(owner, table, operation, item, patch, attachment)
       await refresh()
-      return true
+      return saved || true
     } catch (err) {
       if (operation === 'import') await refresh()
       setError(
-        err.name === 'QuotaExceededError'
-          ? 'Device storage is full. Free up space and try again.'
-          : err.code === '23505'
-            ? 'Already saved in your box.'
-            : 'Could not save changes. Please try again.',
+        err.code === 'PGRST204' && /duration_ms|size_bytes/.test(err.message)
+          ? 'PDFs and voice memos need database migration 006. Your draft is still here.'
+          : err.name === 'QuotaExceededError'
+            ? 'Device storage is full. Free up space and try again.'
+            : err.code === '23505'
+              ? 'Already saved in your box.'
+              : 'Could not save changes. Please try again.',
       )
       return false
     } finally {
