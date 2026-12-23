@@ -10,6 +10,7 @@ import { useLibrary } from '../../hooks/useLibrary'
 import { supabase } from '../../services/supabase'
 import { deviceLibrary } from '../../services/library'
 import { pendingImports } from '../../utils/items'
+import { cardFeedback, reactToSave } from './navigationMotion'
 import Brand from '../Brand'
 import Icon from '../Icon'
 import Navigation, { AccountAction } from './Navigation'
@@ -70,12 +71,16 @@ function Shell({ user, signedIn, profile, setProfile }) {
   const library = useLibrary(user?.id)
   const { links, loading, issue, busy, change, error, setError } = library
   const { collectionId } = useParams()
-  const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem('laterbox-sidebar') === 'compact',
+  const [sidebar, setSidebar] = useState(
+    () => localStorage.getItem('laterbox-sidebar') || 'expanded',
   )
+  const collapsed = sidebar !== 'expanded'
+  function setSidebarMode(mode) {
+    localStorage.setItem('laterbox-sidebar', mode)
+    setSidebar(mode)
+  }
   function toggleSidebar() {
-    localStorage.setItem('laterbox-sidebar', collapsed ? 'expanded' : 'compact')
-    setCollapsed(!collapsed)
+    setSidebarMode(collapsed ? 'expanded' : 'compact')
   }
   const [receipt, setReceipt] = useState(null)
   useLayoutEffect(() => {
@@ -117,6 +122,13 @@ function Shell({ user, signedIn, profile, setProfile }) {
     setDialog({ type, item })
   }
   function close() {
+    if (receipt && dialog?.type === 'link') {
+      const dest = receipt.saved.collection_id
+      requestAnimationFrame(() => {
+        reactToSave('box')
+        if (dest) reactToSave(dest)
+      })
+    }
     setDialog(null)
     setError('')
   }
@@ -151,6 +163,13 @@ function Shell({ user, signedIn, profile, setProfile }) {
   )?.id
   const context = {
     ...library,
+    async change(table, operation, item, patch, attachment) {
+      const feedback =
+        operation === 'update' && table !== 'collections' ? cardFeedback(item, patch) : null
+      const saved = await change(table, operation, item, patch, attachment)
+      if (saved) feedback?.()
+      return saved
+    },
     base,
     open,
     close,
@@ -186,7 +205,13 @@ function Shell({ user, signedIn, profile, setProfile }) {
         </nav>
       </header>
       <div className="workspace">
-        <Navigation {...context} collapsed={collapsed} toggle={toggleSidebar} />
+        <Navigation
+          {...context}
+          sidebar={sidebar}
+          setSidebarMode={setSidebarMode}
+          collapsed={collapsed}
+          toggle={toggleSidebar}
+        />
         <main>
           {!inSettings && profile.extension_reminder && <ExtensionReminder user={user} />}
           {issue && (

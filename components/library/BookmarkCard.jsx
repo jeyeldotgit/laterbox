@@ -212,7 +212,20 @@ export default function BookmarkCard({
   )
   const actions = <CardActions {...{ item, busy, change, update, edit, shelf }} />
   return (
-    <li className={'bookmark living-card kind-' + type}>
+    <li
+      data-card={item.type + item.id}
+      draggable={!busy}
+      onDragStart={(event) => {
+        if (
+          !matchMedia('(min-width: 901px)').matches ||
+          event.target.closest('input, textarea, dialog')
+        )
+          return
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('application/x-laterbox-card', item.type + item.id)
+      }}
+      className={'bookmark living-card kind-' + type}
+    >
       {shelf ? (
         <>
           <Shelf {...{ item, owner, linkProps, group }} edit={preview} />

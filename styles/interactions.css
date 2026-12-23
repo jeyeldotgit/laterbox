@@ -32,20 +32,17 @@ html {
   .library dialog[open]::backdrop {
     animation: shade-in 0.2s ease;
   }
-  .rail .active svg,
   .dock .active svg,
   .favorite[aria-pressed='true'] svg,
   .avatars button[aria-pressed='true'] .avatar,
   .profile-banner .avatar {
     animation: cheer 0.35s cubic-bezier(0.22, 0.9, 0.27, 1.4);
   }
-  .rail a:hover,
   .avatars button:hover,
   .interests button:hover,
   .settings-tabs button:hover {
     translate: 0 -2px;
   }
-  .rail a,
   .avatars button,
   .interests button,
   .settings-tabs button {
@@ -157,7 +154,6 @@ html {
     .surprise,
     .add,
     .favorite,
-    .rail .active,
     .tools button[aria-pressed='true'],
     .extension-reminder,
     .interests span,
