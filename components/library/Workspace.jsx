@@ -116,16 +116,17 @@ function Shell({ user, signedIn, profile, setProfile }) {
   const [imported, setImported] = useState(false)
   const imports = user && !imported ? pendingImports(device.links, links) : []
 
-  function open(type, item) {
+  function open(type, item, shortcut) {
     setError('')
     setReceipt(null)
-    setDialog({ type, item })
+    setDialog({ type, item, shortcut })
   }
   function close() {
     if (receipt && dialog?.type === 'link') {
       const dest = receipt.saved.collection_id
       requestAnimationFrame(() => {
         reactToSave('box')
+        reactToSave('add')
         if (dest) reactToSave(dest)
       })
     }
@@ -207,6 +208,7 @@ function Shell({ user, signedIn, profile, setProfile }) {
       <div className="workspace">
         <Navigation
           {...context}
+          groupsOpen={dialog?.type === 'groups'}
           sidebar={sidebar}
           setSidebarMode={setSidebarMode}
           collapsed={collapsed}

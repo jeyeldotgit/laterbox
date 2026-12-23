@@ -44,6 +44,7 @@ function TagEditor({ links, tags, setTags }) {
 export default function LinkForm({
   item,
   incoming,
+  shortcut,
   initialGroup,
   groupId,
   collections,
@@ -63,12 +64,15 @@ export default function LinkForm({
   const [notes, setNotes] = useState(item?.notes || incoming?.notes || '')
   const [tags, setTags] = useState(item?.tags.join(', ') || '')
   const [showTags, setShowTags] = useState(false)
-  const [rows, setRows] = useState(item?.type === 'checklist' ? item.rows : null)
-  const [manualNote, setManualNote] = useState(!!incoming?.note)
+  const [initialRows] = useState(() =>
+    item?.type === 'checklist' ? item.rows : shortcut === 'checklist' ? checklistRows('') : null,
+  )
+  const [rows, setRows] = useState(initialRows)
+  const [manualNote, setManualNote] = useState(!!incoming?.note || shortcut === 'note')
   const [attachment, setAttachment] = useState(incoming?.attachment || null)
   const [draftId] = useState(() => crypto.randomUUID())
   const recorder = useRecorder(setAttachment, setError)
-  const [pickerOpen, setPickerOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(shortcut === 'attach')
   const [processing, setProcessing] = useState(false)
   const picker = useRef(null)
   const editor = useRef(null)
@@ -105,7 +109,7 @@ export default function LinkForm({
       recording ||
       attachment ||
       text !== initial ||
-      rows !== (item?.type === 'checklist' ? item.rows : null) ||
+      rows !== initialRows ||
       title !== (item?.title || incoming?.title || '') ||
       notes !== (item?.notes || incoming?.notes || '') ||
       tags !== (item?.tags.join(', ') || '') ||
@@ -113,6 +117,7 @@ export default function LinkForm({
     )
   }, [
     dirty,
+    initialRows,
     incoming,
     recording,
     attachment,

@@ -52,9 +52,11 @@ export function cardFeedback(item, patch) {
     ? 'favorites'
     : patch.archived
       ? 'archive'
-      : patch.archived === false
-        ? 'box'
-        : patch.collection_id
+      : 'collection_id' in patch
+        ? patch.collection_id || 'box'
+        : patch.archived === false
+          ? 'box'
+          : null
   if (!destination) return
   const card = document.querySelector('[data-card="' + CSS.escape(item.type + item.id) + '"]')
   const source = patch.favorite ? card?.querySelector('.favorite') : card

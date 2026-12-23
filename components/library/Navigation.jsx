@@ -1,3 +1,5 @@
+import { dropPatch } from '../../utils/navigation'
+import LivingPocket from './LivingPocket'
 import Avatar from '../settings/Avatar'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useState } from 'react'
@@ -40,6 +42,7 @@ export default function Navigation({
   collapsed,
   toggle,
   sidebar,
+  groupsOpen,
   setSidebarMode,
   change,
   busy,
@@ -74,17 +77,8 @@ export default function Navigation({
     const key = event.dataTransfer.getData('application/x-laterbox-card')
     const item = links.find((row) => row.type + row.id === key)
     if (!item || busy) return
-    const patch =
-      id === 'favorites'
-        ? { favorite: true }
-        : id === 'archive'
-          ? { archived: true }
-          : id === 'box'
-            ? { archived: false, collection_id: null }
-            : { collection_id: id }
-    if (item.archived && id !== 'archive') patch.archived = false
-    if (Object.keys(patch).some((field) => item[field] !== patch[field]))
-      change(item.url ? 'bookmarks' : 'items', 'update', item, patch)
+    const patch = dropPatch(item, id)
+    if (patch) change(item.url ? 'bookmarks' : 'items', 'update', item, patch)
   }
   function entry(group) {
     const { id, name, path, count } = group
@@ -118,15 +112,6 @@ export default function Navigation({
         </span>
         <span className="words">{name}</span>
         <small key={count}>{count}</small>
-      </NavLink>
-    )
-  }
-  function mobileEntry({ id, name, path, count }) {
-    return (
-      <NavLink end key={id} to={path} aria-label={name}>
-        <Icon name={id === 'favorites' ? 'star' : id} />
-        <span>{name}</span>
-        <small>{count}</small>
       </NavLink>
     )
   }
@@ -220,18 +205,10 @@ export default function Navigation({
           </div>
         )}
       </nav>
-      <nav className="dock" aria-label="Mobile library">
-        {mobileEntry(sections[0])}
-        {mobileEntry(sections[1])}
-        <button className="add" aria-label="Add" onClick={() => open('link')}>
-          <Icon name="plus" />
-        </button>
-        {mobileEntry(sections[2])}
-        <button onClick={() => open('groups')}>
-          <Icon name="folder" />
-          Collections
-        </button>
-      </nav>
+      <LivingPocket
+        {...{ sections, open, groupsOpen }}
+        active={pathname.startsWith(base + '/collections/') ? 3 : active}
+      />
     </>
   )
 }
