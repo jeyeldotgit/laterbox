@@ -1,0 +1,382 @@
+@media (max-width: 900px) {
+  .library {
+    --bounce: cubic-bezier(0.22, 1.32, 0.36, 1);
+    --floor: max(16px, env(safe-area-inset-bottom));
+  }
+  html:has(.shortcut-backdrop) {
+    overflow: hidden;
+  }
+  .library:has(.shortcut-backdrop) > .capture-toast {
+    display: none;
+  }
+  .library > .capture-toast {
+    top: auto;
+    bottom: calc(var(--floor) + 104px);
+    z-index: 12;
+  }
+  .library .pocket {
+    --gap: clamp(10px, 3.6vw, 21px);
+    --mid: 62px;
+    --w: min(470px, 100vw - var(--gap) * 2);
+    position: fixed;
+    left: 50%;
+    bottom: var(--floor);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--mid) minmax(0, 1fr);
+    align-items: center;
+    width: var(--w);
+    height: 70px;
+    background: var(--paper, #fffdf7);
+    border: 2.2px solid;
+    border-radius: 34px;
+    box-shadow:
+      3px 4px var(--ink),
+      0 5px 22px #462b1321;
+    padding: 6px;
+    z-index: 9;
+    isolation: isolate;
+    animation: land 0.44s var(--bounce);
+    transition:
+      width 0.34s var(--bounce),
+      height 0.32s var(--bounce);
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .wing {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    align-items: center;
+  }
+  .pocket .tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 50%;
+    min-width: 0;
+    gap: 0;
+    position: relative;
+    transition: transform 0.2s var(--bounce);
+    color: var(--ink);
+  }
+  .pocket .art {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 28px;
+    flex: none;
+  }
+  .pocket .art svg {
+    stroke-width: 2;
+    width: 24px;
+    height: 24px;
+    overflow: visible;
+  }
+  .pocket .tab:active .art {
+    scale: 0.83;
+  }
+  .slider {
+    position: absolute;
+    z-index: -1;
+    border-radius: 18px;
+    background: #cff45e;
+    border: 2px solid;
+    box-shadow: 1px 2px;
+    top: 7px;
+    bottom: 8px;
+    left: 0;
+    transition:
+      transform 0.39s var(--bounce),
+      width 0.34s var(--bounce),
+      background 0.25s;
+  }
+  .caption {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .pocket .add-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    color: var(--ink);
+  }
+  .toy {
+    position: absolute;
+    bottom: 8px;
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 65px;
+    filter: drop-shadow(1px 2px 0 var(--ink));
+    transition:
+      translate 0.28s var(--bounce),
+      scale 0.22s var(--bounce),
+      rotate 0.3s var(--bounce);
+  }
+  .toy svg {
+    width: 31px;
+    height: 31px;
+    overflow: visible;
+  }
+  .add-box:active .toy {
+    scale: 0.83;
+    translate: 0 5px;
+  }
+  .raised .toy {
+    rotate: -10deg;
+    translate: 0 -7px;
+  }
+  .raised .toy b {
+    rotate: 45deg;
+  }
+
+  .pocket .parcel {
+    width: 58px;
+    height: 58px;
+  }
+  .toy b {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    right: -1px;
+    top: 0;
+    border-radius: 50%;
+    width: 25px;
+    height: 25px;
+    border: 2px solid;
+    background: #ffe48b;
+    transition: rotate 0.35s var(--bounce);
+  }
+  .toy b svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 3;
+  }
+  .pocket .tab[aria-current] {
+    width: calc(100% - 44px);
+    flex: none;
+  }
+  .pocket .wing:has([aria-current]) .tab:not([aria-current]) {
+    width: 44px;
+  }
+  .pocket .tab:not([aria-current]) .caption {
+    display: none;
+  }
+  .pocket .tab[aria-current] .caption {
+    animation: arrive 0.36s var(--bounce);
+    margin-left: 5px;
+    font-size: clamp(11px, 3.1vw, 14px);
+  }
+  .pocket .slider {
+    border-radius: 25px;
+  }
+  .pocket:has([data-target='favorites'][aria-current]) .slider {
+    background: #ffe48b;
+  }
+  .pocket:has([data-target='archive'][aria-current]) .slider {
+    background: #c9c5ff;
+  }
+  .pocket:has([data-target='folders'][aria-current]) .slider {
+    background: #ffb398;
+  }
+  .parcel .slip,
+  .parcel .flap,
+  .lid {
+    transform-origin: center;
+    transition:
+      transform 0.32s var(--bounce),
+      opacity 0.22s;
+  }
+  .slip {
+    transform: translateY(4px) scale(0.42);
+    opacity: 0;
+  }
+  :is(.raised, .add-box:hover, .add-box:active) .slip {
+    transform: translateY(-6px) rotate(10deg);
+    opacity: 1;
+  }
+  :is(.raised, .add-box:hover, .add-box:active) .flap {
+    transform: translateY(-3px) scaleX(1.11);
+  }
+  .spark {
+    position: relative;
+  }
+  .spark:after {
+    content: '✦';
+    position: absolute;
+    font-size: 14px;
+    right: -5px;
+    top: -8px;
+    color: #ff5a36;
+    opacity: 0;
+  }
+  [aria-current] .spark:after {
+    animation: twinkle 0.7s both;
+  }
+  [aria-current] .spark svg {
+    animation: spinStar 0.52s var(--bounce);
+  }
+  [aria-current] .lid,
+  .tab:hover .lid {
+    transform: translateY(-4px) rotate(-12deg);
+  }
+  [aria-current] .lid {
+    animation: lift 0.6s var(--bounce);
+  }
+  .pocket .folder-art svg {
+    display: none;
+  }
+  :is(.tab[aria-current], button:hover, button:active) .folder-art i {
+    transform: translateY(-7px) rotate(12deg);
+  }
+  :is(.tab[aria-current], button:hover, button:active) .folder-art b {
+    transform: skew(-16deg) scaleY(0.86);
+  }
+  .shortcut-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    background: #2c1d1259;
+    backdrop-filter: blur(3px);
+  }
+  .quick {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    position: absolute;
+    bottom: calc(126px + var(--floor));
+    width: 100%;
+  }
+  .quick button {
+    flex-direction: column;
+    box-shadow: 3px 4px;
+    border: 2px solid;
+    font-size: 13px;
+    border-radius: 19px;
+    background: #ffe48b;
+    width: 85px;
+    height: 78px;
+    animation: shortcut 0.38s var(--bounce) backwards;
+  }
+  .quick button:nth-child(2) {
+    background: #cff45e;
+    translate: 0 -17px;
+  }
+  .quick button:last-child {
+    background: #b9c4ff;
+  }
+  .quick button:active {
+    scale: 0.92;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(11px) scale(0.89);
+    }
+  }
+  @keyframes shortcut {
+    from {
+      opacity: 0;
+      transform: translateY(75px) scale(0.3) rotate(-14deg);
+    }
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      translate: 0 38px;
+    }
+  }
+  @keyframes lift {
+    40% {
+      transform: translateY(-7px) rotate(-15deg);
+    }
+  }
+  @keyframes spinStar {
+    from {
+      transform: rotate(-75deg) scale(0.75);
+    }
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(0);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1.35) rotate(38deg);
+    }
+  }
+  .pocket {
+    color: var(--ink);
+    margin-left: calc(var(--w) / -2);
+  }
+  .pocket .tab {
+    font-weight: 800;
+  }
+  .pocket .tab:hover,
+  .library .pocket button:hover {
+    color: var(--ink);
+  }
+  .pocket .tab[aria-current] .art {
+    animation: cheer 0.36s var(--bounce);
+  }
+  .pocket .add-box {
+    touch-action: manipulation;
+  }
+  .pocket .toy .smile {
+    transform-origin: 17px 32px;
+  }
+  .raised .smile,
+  .add-box:active .smile {
+    animation: blink 0.28s ease-out;
+  }
+  @keyframes blink {
+    50% {
+      transform: scaleY(0.2);
+    }
+  }
+  .library .capture-stack {
+    transform-origin: center bottom;
+    animation: unpack 0.4s var(--bounce);
+  }
+  @keyframes unpack {
+    from {
+      opacity: 0.1;
+      transform: translateY(20px) scale(0.2);
+    }
+  }
+  [data-theme='dark'] .pocket {
+    background: #fff6e5;
+  }
+  .pocket .folder-art {
+    scale: 0.86;
+    translate: -1px;
+  }
+  .quick button {
+    color: var(--ink);
+  }
+  .library .quick button:hover {
+    color: var(--ink);
+    transform: translateY(-3px);
+  }
+  @media (max-width: 380px) {
+    .library .pocket {
+      --gap: 9px;
+      --mid: 56px;
+    }
+    .pocket .tab[aria-current] {
+      flex-direction: column;
+    }
+    .pocket .tab[aria-current] .caption {
+      font-size: 10px;
+      margin: 0;
+    }
+    .pocket .toy {
+      scale: 0.88;
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import InstallApp from './InstallApp'
 import { useExtension } from '../../hooks/useExtension'
 import { InstallGuide } from '../onboarding/ExtensionOffer'
 import BoxScene from '../onboarding/BoxScene'
@@ -13,9 +14,10 @@ export default function Extension() {
         <p>
           {mobile
             ? 'Open these settings in Chrome or Edge on your computer to install Laterbox.'
-            : 'Click the Laterbox icon in your toolbar to save the current tab. Add tags or choose a collection right there.'}
+            : 'Click the toolbar icon to save a link. Right-click selected text, an image or the page to review a new draft or screenshot.'}
         </p>
         {!mobile && !installed && <InstallGuide />}
+        <InstallApp />
       </div>
     </div>
   )

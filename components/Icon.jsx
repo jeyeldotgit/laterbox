@@ -1,4 +1,13 @@
 const icons = {
+  prev: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  start: 'M6 3L21 12 6 21Z',
+  pause: 'M6 4h4v16H6ZM14 4h4v16h-4Z',
+  send: 'M12 20V4m-7 7 7-7 7 7',
+  down: 'm6 9 6 6 6-6',
+  attach:'M20 11 11 20a6 6 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 1 1-3-3l8-8',
+  pdf:'M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6M9 16h4',
+  voice:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6',
   image: 'M3 4h18v16H3ZM3 16l5-5 4 4 3-3 6 6M15 8h.1',
   checklist: 'm3 5 2 2 3-4M12 6h9M3 12l2 2 3-4m4 3h9M3 19l2 2 3-4m4 3h9',
   more: 'M5 12h.2M12 12h.2M19 12h.2',

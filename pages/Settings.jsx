@@ -12,7 +12,7 @@ import '../styles/settings.css'
 const sections = [
   ['Profile', 'person'],
   ['Preferences', 'settings'],
-  ['Extension', 'browser'],
+  ['App & extension', 'browser'],
   ['Account & data', 'box'],
 ]
 
@@ -162,7 +162,7 @@ export default function Settings() {
             </span>
           </>
         )}
-        {tab === 'Extension' && <Extension />}
+        {tab === 'App & extension' && <Extension />}
         {tab === 'Account & data' && <Account {...context} />}
       </fieldset>
     </div>

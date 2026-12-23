@@ -1,9 +1,11 @@
 import { singleAddress, looksLikeList, checklistRows } from '../../utils/items'
-import { prepareImage, imageTypes } from '../../services/images'
+import { prepareAttachment } from '../../services/attachments'
+import { attachmentTypes, imageTypes, formats, duration } from '../../utils/attachments'
+import { useRecorder } from '../../hooks/useRecorder'
+import AttachmentPreview from './AttachmentPreview'
 import SavedImage from './SavedImage'
 import ChecklistEditor from './ChecklistEditor'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDraft } from '../../hooks/usePreview'
 import { parseTags } from '../../utils/links'
 import Icon from '../Icon'
@@ -18,6 +20,7 @@ function TagEditor({ links, tags, setTags }) {
   return (
     <>
       <input
+        autoFocus
         id="item-tags"
         aria-label="Tags"
         value={tags}
@@ -40,72 +43,111 @@ function TagEditor({ links, tags, setTags }) {
 
 export default function LinkForm({
   item,
+  incoming,
+  shortcut,
   initialGroup,
   groupId,
-  setGroupId,
   collections,
   links,
   change,
-  close,
+  onSave,
   busy,
+  finishing,
   error,
   setError,
-  base,
   dirty,
   user,
 }) {
-  const initial = item?.url || item?.body || ''
+  const initial = item?.url || item?.body || incoming?.text || ''
   const [text, setText] = useState(initial)
-  const [title, setTitle] = useState(item?.title || '')
-  const [notes, setNotes] = useState(item?.notes || '')
+  const [title, setTitle] = useState(item?.title || incoming?.title || '')
+  const [notes, setNotes] = useState(item?.notes || incoming?.notes || '')
   const [tags, setTags] = useState(item?.tags.join(', ') || '')
-  const [more, setMore] = useState(false)
-  const [rows, setRows] = useState(item?.type === 'checklist' ? item.rows : null)
-  const [manualNote, setManualNote] = useState(false)
-  const [image, setImage] = useState(null)
+  const [showTags, setShowTags] = useState(false)
+  const [initialRows] = useState(() =>
+    item?.type === 'checklist' ? item.rows : shortcut === 'checklist' ? checklistRows('') : null,
+  )
+  const [rows, setRows] = useState(initialRows)
+  const [manualNote, setManualNote] = useState(!!incoming?.note || shortcut === 'note')
+  const [attachment, setAttachment] = useState(incoming?.attachment || null)
+  const [draftId] = useState(() => crypto.randomUUID())
+  const recorder = useRecorder(setAttachment, setError)
+  const [pickerOpen, setPickerOpen] = useState(shortcut === 'attach')
   const [processing, setProcessing] = useState(false)
   const picker = useRef(null)
-  const navigate = useNavigate()
-  const url = !rows && !image && !manualNote && (!item || item.url) ? singleAddress(text) : null
-  const type = item?.type || (image ? 'image' : rows ? 'checklist' : url ? 'link' : 'note')
+  const editor = useRef(null)
+  const url =
+    !rows && !attachment && !manualNote && (!item || item.url) ? singleAddress(text) : null
+  const type = item?.type || attachment?.type || (rows ? 'checklist' : url ? 'link' : 'note')
+  const hasFile = ['image', 'pdf', 'voice'].includes(type)
   const unchanged = url === item?.url
   const draft = useDraft(unchanged ? null : url)
   const validRows = rows?.filter((row) => row.text.trim())
   const valid = rows
     ? validRows.length
-    : type === 'image'
-      ? image || item.asset
+    : hasFile
+      ? attachment || item.asset
       : type === 'link'
         ? url
         : text.trim()
-  const canConvert = !item && !image && !rows
+  const canConvert = !item && !attachment && !rows
   const suggested = canConvert && looksLikeList(text)
-  const locked = busy || processing
+  const locked = busy || processing || finishing
+  const recording = !!recorder.status
+
+  useLayoutEffect(() => {
+    if (CSS.supports('field-sizing', 'content')) return
+    for (const field of editor.current.querySelectorAll('textarea')) {
+      field.style.height = 'auto'
+      field.style.height = field.scrollHeight + 'px'
+    }
+  }, [text, notes, attachment, rows, recording, pickerOpen, showTags, manualNote])
 
   useEffect(() => {
     dirty.current = !!(
-      image ||
+      incoming ||
+      recording ||
+      attachment ||
       text !== initial ||
-      rows !== (item?.type === 'checklist' ? item.rows : null) ||
-      title !== (item?.title || '') ||
-      notes !== (item?.notes || '') ||
+      rows !== initialRows ||
+      title !== (item?.title || incoming?.title || '') ||
+      notes !== (item?.notes || incoming?.notes || '') ||
       tags !== (item?.tags.join(', ') || '') ||
       groupId !== initialGroup
     )
-  }, [dirty, image, text, initial, rows, item, title, notes, tags, groupId, initialGroup])
+  }, [
+    dirty,
+    initialRows,
+    incoming,
+    recording,
+    attachment,
+    text,
+    initial,
+    rows,
+    item,
+    title,
+    notes,
+    tags,
+    groupId,
+    initialGroup,
+  ])
 
   async function attach(files) {
-    if (locked || !files.length) return
-    if (files.length !== 1) return setError('Add one image at a time.')
-    if (type !== 'image' && (item || text || rows))
-      return setError('Save or clear your draft before adding an image.')
+    if (locked || recording || !files.length) return
+    if (files.length !== 1) return setError('Add one file at a time.')
+    if (!hasFile && (item || text || rows))
+      return setError('Save or clear your draft before attaching a file.')
     setProcessing(true)
     setError('')
     try {
-      setImage(await prepareImage(files[0]))
+      const next = await prepareAttachment(files[0])
+      if ((item && next.type !== item.type) || type === 'voice')
+        return setError('Add a different file type as a new item.')
+      setAttachment(next)
+      setPickerOpen(false)
     } catch (err) {
       setError(
-        err.name === 'Error' ? err.message : 'Could not read this image. Try a different file.',
+        err.name === 'Error' ? err.message : 'Could not read this file. Try a different file.',
       )
     } finally {
       setProcessing(false)
@@ -114,7 +156,7 @@ export default function LinkForm({
 
   async function submit(e) {
     e.preventDefault()
-    if (!valid || locked) return
+    if (!valid || locked || recording) return
     const group = collections.find((entry) => entry.id === groupId)
     const fields = { tags: parseTags(tags), collection_id: group?.id || null }
     if (type === 'link') {
@@ -123,24 +165,39 @@ export default function LinkForm({
     } else if (rows) fields.rows = validRows
     else {
       fields.body = text
-      if (image) fields.filename = image.original.name || 'Image'
+      if (attachment) {
+        fields.filename = attachment.original.name || 'Image'
+        if (type !== 'image') fields.size_bytes = attachment.original.size
+        if (type === 'voice') fields.duration_ms = attachment.duration_ms
+      }
     }
     const table = type === 'link' ? 'bookmarks' : 'items'
     const saved = item
-      ? await change(table, 'update', item, fields, image)
+      ? await change(table, 'update', item, fields, attachment)
       : await change(
           table,
           'add',
           type === 'link'
             ? { ...fields, read: false }
-            : { ...fields, type, id: crypto.randomUUID(), created_at: new Date().toISOString() },
+            : { ...fields, type, id: draftId, created_at: new Date().toISOString() },
           null,
-          image,
+          attachment,
         )
-    if (saved) {
-      close()
-      if (!item) navigate(group ? base + '/collections/' + group.id : base)
+    if (saved) onSave(table, saved, type)
+  }
+
+  function toggleChecklist() {
+    if (!rows) {
+      setPickerOpen(false)
+      setRows(checklistRows(text))
+      setError('')
+      return
     }
+    const original = checklistRows(text)
+    const changed =
+      rows.length !== original.length ||
+      rows.some((row, i) => row.text !== original[i].text || row.checked !== original[i].checked)
+    if (!changed || confirm('Discard checklist edits and restore the original text?')) setRows(null)
   }
 
   function paste(e) {
@@ -151,6 +208,7 @@ export default function LinkForm({
   }
   return (
     <form
+      ref={editor}
       className="link-editor"
       onSubmit={submit}
       onKeyDown={(e) => {
@@ -170,6 +228,11 @@ export default function LinkForm({
     >
       <div className="composer-body">
         <fieldset disabled={locked}>
+          {incoming && (
+            <p className="capture-destination">
+              Saving to {user ? user.email || 'your account' : 'this device only'}
+            </p>
+          )}
           {type === 'image' && (
             <span className="sr-only" role="status">
               Image ready
@@ -180,26 +243,66 @@ export default function LinkForm({
             className="image-picker"
             type="file"
             ref={picker}
-            accept={imageTypes.join(',')}
-            aria-label="Choose image"
+            accept={(item?.type === 'image'
+              ? imageTypes
+              : item?.type === 'pdf'
+                ? ['application/pdf']
+                : attachmentTypes
+            ).join(',')}
+            aria-label="Choose attachment"
             onChange={(e) => {
               attach(Array.from(e.target.files))
               e.target.value = ''
             }}
           />
           {type === 'image' ? (
-            <SavedImage owner={user?.id} item={item} file={image?.original} full />
+            <SavedImage owner={user?.id} item={item} file={attachment?.original} full />
+          ) : hasFile ? (
+            <AttachmentPreview {...{ item, attachment }} owner={user?.id} />
+          ) : recording ? (
+            <div className="attachment-preview">
+              <strong role="status">
+                <Icon name="voice" />
+                {recorder.status}
+              </strong>
+              {recorder.status === 'Recording' && (
+                <>
+                  <div className="memo-time">
+                    {duration(recorder.elapsed)}
+                    <span aria-hidden="true">
+                      {Array.from({ length: 26 }, (_, i) => (
+                        <i
+                          key={i}
+                          style={{
+                            animationDelay: -i * 0.17 + 's',
+                            height: 7 + Math.abs(Math.sin(i * 3.7)) * 18,
+                          }}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                  <button type="button" onClick={recorder.stop}>
+                    Stop recording
+                  </button>
+                </>
+              )}
+              <button type="button" onClick={recorder.discard}>
+                Discard
+              </button>
+            </div>
           ) : rows ? (
             <ChecklistEditor {...{ rows, setRows }} />
           ) : (
             <textarea
               data-focus
               aria-label={item?.url ? 'URL' : 'Note or link'}
-              rows={url ? 2 : item ? 10 : 5}
-              placeholder="Write a note or paste a link…"
+              rows={1}
+              className={url || pickerOpen || showTags ? 'quick-text short' : 'quick-text'}
+              placeholder="Something worth keeping?"
               value={text}
               onChange={(e) => {
                 setText(e.target.value)
+                setPickerOpen(false)
                 if (!e.target.value) {
                   setManualNote(false)
                   if (!item) {
@@ -226,107 +329,137 @@ export default function LinkForm({
               )}
             </div>
           )}
-          {error && <p role="alert">{error}</p>}
-          <div className="link-options">
-            {(type === 'image' || (canConvert && !text)) && (
-              <button type="button" onClick={() => picker.current.click()}>
-                <Icon name="image" />
-                {type === 'image' ? 'Replace' : 'Image'}
-              </button>
-            )}
-            {image && (
-              <button
-                type="button"
-                onClick={() => {
-                  setImage(null)
-                  setError('')
-                }}
-              >
-                {item ? 'Undo' : 'Remove'}
-              </button>
-            )}
-            {canConvert && !url && (
-              <button
-                type="button"
-                className={suggested ? 'suggested' : ''}
-                onClick={() => {
-                  setRows(checklistRows(text))
-                  setError('')
-                }}
-              >
-                <Icon name="checklist" />
-                {suggested ? 'Make checklist' : 'Checklist'}
-              </button>
-            )}
-            {rows && !item && (
-              <button
-                type="button"
-                onClick={() => {
-                  const original = checklistRows(text)
-                  if (
-                    rows.some(
-                      (row, i) =>
-                        row.text !== original[i]?.text || row.checked !== original[i]?.checked,
-                    ) ||
-                    rows.length !== original.length
-                  ) {
-                    if (!confirm('Discard checklist edits and restore the original text?')) return
-                  }
-                  setRows(null)
-                }}
-              >
-                Undo checklist
-              </button>
-            )}
-            <button type="button" aria-expanded={more} onClick={() => setMore(!more)}>
-              <Icon name="more" />
-              More
+
+          {suggested && (
+            <button type="button" className="suggested" onClick={toggleChecklist}>
+              <Icon name="checklist" />
+              Make checklist
             </button>
-          </div>
-          {more && (
-            <div className="link-details grid gap-3">
-              {type === 'image' && (
-                <label>
-                  Caption
-                  <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} />
-                </label>
-              )}
-              {type === 'link' && (
-                <label>
-                  Note
-                  <textarea
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="What caught your eye?"
-                  />
-                </label>
-              )}
-              <label>
-                Collection
-                <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-                  <option value="">No collection</option>
-                  {collections.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div>
-                <label htmlFor="item-tags">Tags</label>
-                <TagEditor {...{ links, tags, setTags }} />
-              </div>
+          )}
+          {attachment && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!item && type === 'voice') setText('')
+                setAttachment(null)
+                setPickerOpen(false)
+                setError('')
+              }}
+            >
+              {item ? 'Undo' : type === 'voice' ? 'Discard' : 'Remove'}
+            </button>
+          )}
+          {hasFile && (
+            <textarea
+              rows={1}
+              aria-label={type === 'voice' ? 'Memo title' : 'Caption'}
+              placeholder={type === 'voice' ? 'Memo title' : 'Add a caption…'}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          )}
+          {url && (
+            <textarea
+              rows={1}
+              aria-label="Note"
+              placeholder="What caught your eye?"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          )}
+          {!recording && pickerOpen && (hasFile || !text.trim()) && !rows && (
+            <div className="attachment-picker">
+              <span>
+                {item
+                  ? type === 'pdf'
+                    ? 'PDF · 10 MB max'
+                    : 'JPEG, PNG or WebP · 10 MB max'
+                  : formats}
+              </span>
+              <button autoFocus type="button" onClick={() => picker.current.click()}>
+                Choose file
+              </button>
             </div>
+          )}
+
+          {showTags && !recording && <TagEditor {...{ links, tags, setTags }} />}
+          {(processing || busy) && (
+            <p className="sr-only" role="status">
+              {processing ? 'Preparing…' : 'Saving…'}
+            </p>
           )}
         </fieldset>
       </div>
+      {error && <p role="alert">{error}</p>}
       <div className="save-bar">
-        <button className="btn primary" disabled={!valid || locked}>
-          <Icon name={item ? 'check' : 'box'} />
-          {processing ? 'Preparing…' : busy ? 'Saving…' : item ? 'Save changes' : 'Save'}
+        <Tool
+          name="attach"
+          label={hasFile ? 'Replace' : 'Attach'}
+          active={pickerOpen}
+          disabled={
+            locked || recording || !(type === 'image' || type === 'pdf' || (canConvert && !text))
+          }
+          action={() => {
+            setPickerOpen(!pickerOpen)
+            setShowTags(false)
+          }}
+        />
+        <Tool
+          name="checklist"
+          label={rows ? 'Undo checklist' : 'Checklist'}
+          active={!!rows}
+          disabled={locked || recording || !!item || !!attachment || !!url}
+          action={toggleChecklist}
+        />
+        <Tool
+          name="voice"
+          label="Record voice memo"
+          active={recording}
+          disabled={locked || recording || !canConvert || !!text}
+          action={() => {
+            setPickerOpen(false)
+            recorder.start()
+          }}
+        />
+        <Tool
+          name="tag"
+          label="Add tags"
+          active={showTags}
+          marked={!!tags}
+          disabled={locked || recording}
+          action={() => {
+            setPickerOpen(false)
+            setShowTags(!showTags)
+          }}
+        />
+        <span className="save-hint">
+          {valid && !recording ? (/Mac/.test(navigator.platform) ? '⌘ ↵' : 'Ctrl ↵') : null}
+        </span>
+        <button
+          className="capture-send"
+          aria-label={item ? 'Save changes' : 'Save'}
+          title={item ? 'Save changes' : 'Save'}
+          disabled={!valid || locked || recording}
+        >
+          {busy || processing ? '…' : <Icon name={item || finishing ? 'check' : 'send'} />}
         </button>
       </div>
     </form>
+  )
+}
+
+function Tool({ name, label, active, disabled, action, marked }) {
+  return (
+    <button
+      type="button"
+      className={'capture-tool' + (marked ? ' marked' : '')}
+      aria-label={label}
+      title={label}
+      aria-pressed={active}
+      disabled={disabled}
+      onClick={action}
+    >
+      <Icon name={name} />
+    </button>
   )
 }

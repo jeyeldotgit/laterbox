@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../Icon'
 
-function Thumbnail({ item }) {
+export function Thumbnail({ item, host }) {
   const [failed, setFailed] = useState(null)
   const source = item.meta?.image
   return (
@@ -17,6 +17,7 @@ function Thumbnail({ item }) {
       ) : (
         <Icon name="link" />
       )}
+      {host && <span className="host-label">{host}</span>}
     </div>
   )
 }

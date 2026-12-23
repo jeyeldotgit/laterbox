@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { readImage } from '../../services/images'
+import { readAsset } from '../../services/attachments'
 import Icon from '../Icon'
 
 export default function SavedImage({ owner, item, file, full = false }) {
@@ -10,7 +10,7 @@ export default function SavedImage({ owner, item, file, full = false }) {
     setSrc('')
     const source = file
       ? Promise.resolve(file)
-      : readImage(owner, item.asset, full ? 'original' : 'thumb')
+      : readAsset(owner, item.asset, full ? 'original' : 'thumb')
     source
       .then((blob) => {
         if (!active) return

@@ -46,7 +46,7 @@ const steps = [
 const questions = [
   [
     'What can I save?',
-    'Save public links, plain text notes, checklists and images. Add one JPEG, PNG or WebP up to 10 MB per image.',
+    'Save links, notes, checklists and voice memos. Attach one JPEG, PNG, WebP or PDF up to 10 MB per item.',
   ],
   [
     'Where are my items stored?',

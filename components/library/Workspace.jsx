@@ -2,7 +2,7 @@ import Avatar from '../settings/Avatar'
 import { defaults, saveSettings } from '../../services/settings'
 import { useTheme } from '../../hooks/useTheme'
 import { useState, useLayoutEffect } from 'react'
-import { Link, Navigate, Outlet, useParams, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useParams, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../../hooks/session'
 import { useProfile } from '../../hooks/useProfile'
 import { ExtensionReminder } from '../onboarding/ExtensionOffer'
@@ -10,9 +10,11 @@ import { useLibrary } from '../../hooks/useLibrary'
 import { supabase } from '../../services/supabase'
 import { deviceLibrary } from '../../services/library'
 import { pendingImports } from '../../utils/items'
+import { cardFeedback, reactToSave } from './navigationMotion'
 import Brand from '../Brand'
 import Icon from '../Icon'
 import Navigation, { AccountAction } from './Navigation'
+import CaptureDialog from './CaptureDialog'
 import LibraryDialog from './LibraryDialog'
 import '../../styles/library.css'
 
@@ -58,7 +60,8 @@ function ProfileGate({ user, signedIn }) {
 
 function Shell({ user, signedIn, profile, setProfile }) {
   useTheme(profile.theme)
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  const navigate = useNavigate()
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
@@ -68,23 +71,65 @@ function Shell({ user, signedIn, profile, setProfile }) {
   const library = useLibrary(user?.id)
   const { links, loading, issue, busy, change, error, setError } = library
   const { collectionId } = useParams()
-  const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem('laterbox-sidebar') === 'compact',
+  const [sidebar, setSidebar] = useState(
+    () => localStorage.getItem('laterbox-sidebar') || 'expanded',
   )
-  function toggleSidebar() {
-    localStorage.setItem('laterbox-sidebar', collapsed ? 'expanded' : 'compact')
-    setCollapsed(!collapsed)
+  const collapsed = sidebar !== 'expanded'
+  function setSidebarMode(mode) {
+    localStorage.setItem('laterbox-sidebar', mode)
+    setSidebar(mode)
   }
+  function toggleSidebar() {
+    setSidebarMode(collapsed ? 'expanded' : 'compact')
+  }
+  const [receipt, setReceipt] = useState(null)
+  useLayoutEffect(() => {
+    if (!receipt) return
+    const timeout = setTimeout(() => setReceipt(null), 4500)
+    return () => clearTimeout(timeout)
+  }, [receipt])
+  const toast = receipt && (
+    <div className="capture-toast" role="status">
+      <Icon name="check" />
+      <span>Saved to {receipt.name}</span>
+      {receipt.saved.id && (
+        <button
+          disabled={busy}
+          onClick={async () => {
+            if (await change(receipt.table, 'delete', receipt.saved)) setReceipt(null)
+          }}
+        >
+          Undo
+        </button>
+      )}
+    </div>
+  )
   const [dialog, setDialog] = useState(null)
+  useLayoutEffect(() => {
+    if (!loading && state?.incoming) {
+      if (state.owner === (user?.id || null)) setDialog({ type: 'link', incoming: state.incoming })
+      else setError('Your account changed. Share again to choose a destination.')
+      navigate(pathname, { replace: true, state: null })
+    }
+  }, [loading, state, pathname, navigate, user?.id, setError])
   const [device] = useState(deviceLibrary)
   const [imported, setImported] = useState(false)
   const imports = user && !imported ? pendingImports(device.links, links) : []
 
-  function open(type, item) {
+  function open(type, item, shortcut) {
     setError('')
-    setDialog({ type, item })
+    setReceipt(null)
+    setDialog({ type, item, shortcut })
   }
   function close() {
+    if (receipt && dialog?.type === 'link') {
+      const dest = receipt.saved.collection_id
+      requestAnimationFrame(() => {
+        reactToSave('box')
+        reactToSave('add')
+        if (dest) reactToSave(dest)
+      })
+    }
     setDialog(null)
     setError('')
   }
@@ -119,6 +164,13 @@ function Shell({ user, signedIn, profile, setProfile }) {
   )?.id
   const context = {
     ...library,
+    async change(table, operation, item, patch, attachment) {
+      const feedback =
+        operation === 'update' && table !== 'collections' ? cardFeedback(item, patch) : null
+      const saved = await change(table, operation, item, patch, attachment)
+      if (saved) feedback?.()
+      return saved
+    },
     base,
     open,
     close,
@@ -154,7 +206,14 @@ function Shell({ user, signedIn, profile, setProfile }) {
         </nav>
       </header>
       <div className="workspace">
-        <Navigation {...context} collapsed={collapsed} toggle={toggleSidebar} />
+        <Navigation
+          {...context}
+          groupsOpen={dialog?.type === 'groups'}
+          sidebar={sidebar}
+          setSidebarMode={setSidebarMode}
+          collapsed={collapsed}
+          toggle={toggleSidebar}
+        />
         <main>
           {!inSettings && profile.extension_reminder && <ExtensionReminder user={user} />}
           {issue && (
@@ -184,7 +243,13 @@ function Shell({ user, signedIn, profile, setProfile }) {
           {loading ? <p>Loading your box…</p> : <Outlet context={context} />}
         </main>
       </div>
-      {dialog && <LibraryDialog key={dialog.type} {...context} {...dialog} />}
+      {dialog?.type === 'link' ? (
+        <CaptureDialog {...context} {...dialog} toast={toast} onSaved={setReceipt} />
+      ) : dialog ? (
+        <LibraryDialog key={dialog.type} {...context} {...dialog} />
+      ) : (
+        toast
+      )}
     </div>
   )
 }

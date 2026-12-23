@@ -2,7 +2,16 @@
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
   if (sender.id !== chrome.runtime.id || location.origin !== APP_ORIGIN) return
   if (request.action === 'ping') {
-    respond({ ready: document.documentElement.dataset.laterboxReady === 'true' })
+    respond({
+      ready: document.documentElement.dataset.laterboxReady === 'true',
+      capture: document.documentElement.dataset.captureReady === 'true',
+    })
+    return
+  }
+  if (request.action === 'capture') {
+    if (location.pathname !== '/capture' || !document.documentElement.dataset.captureReady) return
+    window.dispatchEvent(new CustomEvent('laterbox:capture', { detail: request.payload }))
+    respond({ received: true })
     return
   }
   const id = crypto.randomUUID()
