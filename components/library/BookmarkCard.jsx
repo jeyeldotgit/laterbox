@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import CardReader from './CardReader'
 import Icon from '../Icon'
+import WebsitePreview from './WebsitePreview'
 import { Thumbnail } from './LinkInfo'
 import { CollectionIcon } from './Navigation'
 import SavedImage from './SavedImage'
@@ -113,7 +114,13 @@ function Shelf({ item, owner, edit, linkProps, group }) {
         <VoicePlayer item={item} owner={owner} shelf />
       ) : (
         <span className="shelf-icon">
-          {type === 'image' ? <SavedImage {...{ item, owner }} /> : <Icon name={type} />}
+          {item.url ? (
+            <WebsitePreview key={item.url} url={item.url} meta={item.meta} compact />
+          ) : type === 'image' ? (
+            <SavedImage {...{ item, owner }} />
+          ) : (
+            <Icon name={type} />
+          )}
         </span>
       )}
       {item.url ? (

@@ -55,7 +55,7 @@ export function extract(html, url) {
   const fields = new Map()
   $('meta[content]').each((_, {attribs}) => {
     const key = (attribs.property || attribs.name || '').toLowerCase()
-    if (!fields.has(key)) fields.set(key, attribs.content.trim())
+    if (attribs.content.trim() && !fields.has(key)) fields.set(key, attribs.content.trim())
   })
   const title = fields.get('og:title') || fields.get('twitter:title') || $('title').first().text()
   const description = fields.get('og:description') || fields.get('twitter:description') ||
@@ -72,22 +72,30 @@ export function extract(html, url) {
   }
 }
 
-export function installPreview(server) {
-  server.middlewares.use('/api/preview', async (req, res) => {
-    res.setHeader('Content-Type','application/json')
-    res.setHeader('Cache-Control','no-store')
-    try {
-      if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') throw new Error()
-      let body = ''
+export async function previewHandler(req, res) {
+  res.setHeader('Content-Type', 'application/json')
+  res.setHeader('Cache-Control', 'no-store')
+  try {
+    if (req.method !== 'POST' || req.headers['content-type']?.split(';')[0] !== 'application/json')
+      throw new Error('Expected a JSON POST')
+    // Vercel can supply parsed JSON. Vite passes a raw Node stream.
+    let body = req.body
+    if (body === undefined) {
+      body = ''
       for await (const chunk of req) {
         body += chunk
-        if (body.length > 10000) throw new Error()
+        if (body.length > 10000) throw new Error('Body too large')
       }
-      const url = webUrl(JSON.parse(body).url)
-      res.end(JSON.stringify(await getPage(url, AbortSignal.timeout(8000))))
-    } catch {
-      res.statusCode = 422
-      res.end('{}')
     }
-  })
+    const { url } = typeof body === 'string' ? JSON.parse(body) : body
+    if (typeof url !== 'string' || url.length > 10000) throw new Error('Invalid URL')
+    res.end(JSON.stringify(await getPage(webUrl(url), AbortSignal.timeout(8000))))
+  } catch {
+    res.statusCode = 422
+    res.end('{}')
+  }
+}
+
+export function installPreview(server) {
+  server.middlewares.use('/api/preview', previewHandler)
 }

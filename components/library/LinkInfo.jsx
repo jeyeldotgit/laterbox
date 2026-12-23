@@ -1,22 +1,10 @@
-import { useState } from 'react'
+import WebsitePreview from './WebsitePreview'
 import Icon from '../Icon'
 
 export function Thumbnail({ item, host }) {
-  const [failed, setFailed] = useState(null)
-  const source = item.meta?.image
   return (
     <div className="thumbnail">
-      {source && source !== failed ? (
-        <img
-          src={source}
-          referrerPolicy="no-referrer"
-          alt=""
-          loading="lazy"
-          onError={() => setFailed(source)}
-        />
-      ) : (
-        <Icon name="link" />
-      )}
+      <WebsitePreview key={item.url} url={item.url} meta={item.meta} />
       {host && <span className="host-label">{host}</span>}
     </div>
   )
