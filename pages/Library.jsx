@@ -23,8 +23,11 @@ function LibraryView({
   change,
   open,
   profile,
+  updateSettings,
+  saving,
   markOpened,
 }) {
+  const shelf = profile.library_view === 'list'
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('All')
   const [order, setOrder] = useState(profile.sort_order)
@@ -50,7 +53,7 @@ function LibraryView({
     collection: group?.name,
   }
   const hints = {
-    box: 'Add a link, note, image or checklist for later.',
+    box: 'Add a link, note, checklist, file or voice memo for later.',
     favorites: 'Star a saved item to see it here.',
     archive: 'Archived items will appear here.',
     collection: 'Add something here or move a saved item into this collection.',
@@ -95,16 +98,27 @@ function LibraryView({
       {section.length ? (
         <>
           <div className="tools">
-            <label className="search">
-              <Icon name="search" />
-              <input
-                type="search"
-                aria-label="Search items"
-                placeholder="Search your box"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
+            <div className="search-layout">
+              <label className="search">
+                <Icon name="search" />
+                <input
+                  type="search"
+                  aria-label="Search items"
+                  placeholder="Search your box"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </label>
+              <button
+                className="layout-toggle"
+                aria-label={shelf ? 'Switch to Grid' : 'Switch to Shelf'}
+                title={shelf ? 'Switch to Grid' : 'Switch to Shelf'}
+                disabled={saving}
+                onClick={() => updateSettings({ library_view: shelf ? 'grid' : 'list' })}
+              >
+                <Icon name={shelf ? 'grid' : 'list'} />
+              </button>
+            </div>
             <label className="item-filter">
               <Icon name="box" />
               <select
@@ -116,6 +130,8 @@ function LibraryView({
                 <option value="link">Links</option>
                 <option value="note">Notes</option>
                 <option value="image">Images</option>
+                <option value="pdf">PDFs</option>
+                <option value="voice">Voice memos</option>
                 <option value="checklist">Checklists</option>
                 <optgroup label="Links">
                   <option value="Unread">Unread</option>
@@ -137,14 +153,17 @@ function LibraryView({
             </label>
           </div>
           {!visible.length && <p className="py-8 text-center">No matching items.</p>}
-          <ul className={profile.library_view === 'list' ? 'cards list-view' : 'cards'}>
+          <ul
+            key={profile.library_view}
+            className={shelf ? 'cards list-view' : 'cards living-grid'}
+          >
             {visible.map((item) => (
               <BookmarkCard
                 key={item.type + item.id}
                 owner={user?.id}
                 item={item}
                 group={groups.get(item.collection_id)}
-                {...{ busy, open, change, markOpened }}
+                {...{ busy, open, change, markOpened, shelf }}
               />
             ))}
           </ul>

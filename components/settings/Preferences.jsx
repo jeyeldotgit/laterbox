@@ -33,7 +33,7 @@ export default function Preferences({ profile, collections, save }) {
         label="Default view"
         options={[
           ['grid', 'Grid', 'grid'],
-          ['list', 'List', 'list'],
+          ['list', 'Shelf', 'list'],
         ]}
         value={profile.library_view}
         choose={(library_view) => save({ library_view })}

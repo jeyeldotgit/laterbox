@@ -1,139 +1,275 @@
+import { useState } from 'react'
+import CardReader from './CardReader'
 import Icon from '../Icon'
-import LinkInfo from './LinkInfo'
+import { Thumbnail } from './LinkInfo'
 import { CollectionIcon } from './Navigation'
-
 import SavedImage from './SavedImage'
+import { duration, fileSize } from '../../utils/attachments'
 import { itemTitle } from '../../utils/items'
+import CardActions, { celebrate } from './CardActions'
+import VoicePlayer from './VoicePlayer'
+import PdfPreview from './PdfPreview'
+import '../../styles/living-cards.css'
 
-function ItemPreview({ item, owner, edit, update, busy }) {
-  const { type, rows } = item
-  const list = type === 'checklist'
-  const image = type === 'image'
+const labels = {
+  note: 'Note',
+  image: 'Image',
+  link: 'Link',
+  checklist: 'Checklist',
+  voice: 'Voice memo',
+  pdf: 'PDF',
+}
+
+function Progress({ rows }) {
+  const count = rows.filter((row) => row.checked).length
   return (
-    <div className={'item-preview ' + type + '-preview'}>
-      <button className="item-open" onClick={edit}>
-        {image && (
-          <div className="thumbnail">
-            <SavedImage {...{ item, owner }} />
-          </div>
-        )}
-        <div className="info min-w-0">
-          <span className="item-kind">
-            <Icon name={type} />
-            {list ? 'Checklist' : image ? 'Image' : 'Note'}
-          </span>
-          {list ? (
-            <strong>
-              {rows.filter((row) => row.checked).length} of {rows.length} done
-            </strong>
-          ) : (
-            <>
-              <h3>{itemTitle(item)}</h3>
-              {!image && <p>{item.body.trim().split('\n').slice(1).join('\n')}</p>}
-            </>
-          )}
-        </div>
-      </button>
-      {list && (
-        <div className="card-rows">
-          {rows.slice(0, 3).map((row) => (
-            <label key={row.id} className="check-row">
-              <input
-                type="checkbox"
-                checked={row.checked}
-                disabled={busy}
-                onChange={() =>
-                  update({
-                    rows: rows.map((r) => (r.id === row.id ? { ...r, checked: !r.checked } : r)),
-                  })
-                }
-              />
-              <span className="truncate">{row.text}</span>
-            </label>
-          ))}
-          {rows.length > 3 && <button onClick={edit}>+ {rows.length - 3} more</button>}
-        </div>
-      )}
-    </div>
+    <span className="card-progress">
+      <span aria-live="polite">
+        {count} of {rows.length} done
+      </span>
+      <span>
+        <i style={{ width: (100 * count) / rows.length + '%' }} />
+      </span>
+    </span>
   )
 }
 
-export default function BookmarkCard({ item, owner, group, change, open, busy, markOpened }) {
-  const table = item.url ? 'bookmarks' : 'items'
-  const edit = () => open('link', item)
-  const update = (patch) => change(table, 'update', item, patch)
-  const archiveAction = item.archived ? 'Restore' : 'Archive'
+function Checklist({ item, update, edit, busy }) {
+  const { rows } = item
+  async function toggle(row, target) {
+    const next = rows.map((r) => (r.id === row.id ? { ...r, checked: !r.checked } : r))
+    if ((await update({ rows: next })) && next.every((r) => r.checked)) celebrate(target)
+  }
   return (
-    <li className="bookmark flex flex-col">
+    <>
+      <h3>
+        <button className="card-open" onClick={edit}>
+          Checklist
+        </button>
+      </h3>
+      <div className="card-rows">
+        {rows.slice(0, 3).map((row) => (
+          <label key={row.id} className="check-row">
+            <input
+              type="checkbox"
+              checked={row.checked}
+              disabled={busy}
+              onChange={(e) => toggle(row, e.currentTarget)}
+            />
+            <span className="truncate">{row.text}</span>
+          </label>
+        ))}
+        {rows.length > 3 && <button onClick={edit}>+ {rows.length - 3} more</button>}
+      </div>
+    </>
+  )
+}
+
+function NoteArt() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="note-art"
+      viewBox="0 0 100 79"
+      fill="none"
+      stroke="#171412"
+      strokeWidth="3.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M49 6Q53 3 60 26L86 26Q92 27 68 45L76 71Q76 76 51 59L28 72Q21 76 32 45L12 30Q7 25 40 26Z"
+        fill="#fffdf8"
+      />
+      <path d="M43 35v5M58 35v5M42 47q8 12 17 0M14 15l9 5M23 6l6 9M83 52l10 5M82 60l5 6" />
+    </svg>
+  )
+}
+
+function Shelf({ item, owner, edit, linkProps, group }) {
+  const { type } = item
+  const meta = item.url
+    ? new URL(item.url).hostname
+    : type === 'pdf'
+      ? fileSize(item.size_bytes)
+      : type === 'voice'
+        ? duration(item.duration_ms)
+        : group?.name
+  const content = (
+    <>
+      <strong>{itemTitle(item)}</strong>
+      <small>
+        {labels[type]}
+        {meta && ' · ' + meta}
+        {item.read && ' · Read'}
+        {item.tags.length > 0 && ' · #' + item.tags.join(' #')}
+      </small>
+      {type === 'checklist' && <Progress rows={item.rows} />}
+    </>
+  )
+  return (
+    <>
+      {type === 'voice' ? (
+        <VoicePlayer item={item} owner={owner} shelf />
+      ) : (
+        <span className="shelf-icon">
+          {type === 'image' ? <SavedImage {...{ item, owner }} /> : <Icon name={type} />}
+        </span>
+      )}
       {item.url ? (
-        <a
-          onClick={(event) => markOpened(item, event)}
-          onAuxClick={(event) => markOpened(item, event)}
-          href={item.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <LinkInfo item={item} />
+        <a className="shelf-copy" {...linkProps}>
+          {content}
         </a>
       ) : (
-        <ItemPreview {...{ item, owner, edit, update, busy }} />
+        <button className="shelf-copy" onClick={edit}>
+          {content}
+        </button>
       )}
-      <button
-        className="favorite"
-        aria-label="Favorite"
-        aria-pressed={!!item.favorite}
-        disabled={busy}
-        onClick={() => update({ favorite: !item.favorite })}
-      >
-        <Icon name="star" fill={item.favorite ? '#ffd25e' : 'none'} />
-      </button>
-      {item.notes && (
-        <p className="note">
-          <Icon name="note" />
-          <span className="line-clamp-3">{item.notes}</span>
-        </p>
-      )}
-      <div className="tags flex flex-wrap gap-2">
-        {group && (
-          <strong className="flex items-center gap-2">
-            <CollectionIcon group={group} />
-            {group.name}
-          </strong>
-        )}
-        {item.tags.map((tag) => (
-          <span key={tag}>{tag}</span>
-        ))}
-      </div>
-      <fieldset disabled={busy} className="actions flex justify-between items-center mt-auto">
-        {item.url && (
-          <button onClick={() => update({ read: !item.read })}>
-            <span className={item.read ? 'checked' : ''}>{item.read && <Icon name="check" />}</span>
-            {item.read ? 'Mark unread' : 'Mark as read'}
-          </button>
-        )}
-        <div className="flex ml-auto">
-          <button aria-label={'Edit ' + item.type} title={'Edit ' + item.type} onClick={edit}>
-            <Icon name="edit" />
-          </button>
-          <button
-            aria-label={archiveAction}
-            title={archiveAction}
-            onClick={() => update({ archived: !item.archived })}
-          >
-            <Icon name={item.archived ? 'restore' : 'archive'} />
-          </button>
-          <button
-            aria-label={'Remove ' + item.type}
-            title={'Remove ' + item.type}
-            onClick={() => {
-              if (confirm('Permanently remove this ' + item.type + '?'))
-                change(table, 'delete', item)
-            }}
-          >
-            <Icon name="trash" />
-          </button>
+    </>
+  )
+}
+
+function GridPreview({ item, owner, edit, linkProps, busy, update, readPdf }) {
+  const { type } = item
+  if (type === 'pdf') return <PdfPreview key={item.asset} {...{ item, owner, readPdf }} />
+  if (type === 'checklist') return <Checklist {...{ item, edit, busy, update }} />
+  if (item.url)
+    return (
+      <>
+        <a className="link-body" {...linkProps}>
+          <Thumbnail item={item} host={new URL(item.url).hostname.replace(/^www\./, '')} />
+          <h3>{itemTitle(item)}</h3>
+        </a>
+        {item.notes && <p className="annotation line-clamp-2">{item.notes}</p>}
+      </>
+    )
+  return (
+    <>
+      {type === 'image' && (
+        <div className="thumbnail">
+          <SavedImage {...{ item, owner }} />
         </div>
-      </fieldset>
+      )}
+      {type === 'voice' && (
+        <div className="voice-label">
+          <Icon name="voice" />
+          Voice memo
+        </div>
+      )}
+      <h3>
+        <button className="card-open" onClick={edit}>
+          {itemTitle(item)}
+        </button>
+      </h3>
+      {type === 'note' && (
+        <>
+          <p className="note-excerpt">{item.body.trim().split('\n').slice(1).join('\n')}</p>
+          <NoteArt />
+        </>
+      )}
+      {type === 'voice' && <VoicePlayer key={item.asset} {...{ item, owner }} />}
+    </>
+  )
+}
+
+export default function BookmarkCard({
+  item,
+  owner,
+  group,
+  change,
+  open,
+  busy,
+  markOpened,
+  shelf,
+}) {
+  const { type } = item
+  const [reader, setReader] = useState(null)
+  const edit = () => open('link', item)
+  const preview = ['image', 'note', 'pdf'].includes(type) ? () => setReader({ page: 1 }) : edit
+  const update = (patch) => change(item.url ? 'bookmarks' : 'items', 'update', item, patch)
+  const follow = (event) => markOpened(item, event)
+  const linkProps = {
+    href: item.url,
+    target: '_blank',
+    rel: 'noreferrer',
+    onClick: follow,
+    onAuxClick: follow,
+  }
+  async function star(e) {
+    const button = e.currentTarget
+    if ((await update({ favorite: !item.favorite })) && !item.favorite) celebrate(button)
+  }
+  const favorite = (
+    <button
+      className="favorite"
+      aria-label="Favorite"
+      aria-pressed={!!item.favorite}
+      disabled={busy}
+      onClick={star}
+    >
+      <Icon name="star" fill={item.favorite ? '#ffd25e' : 'none'} />
+    </button>
+  )
+  const actions = <CardActions {...{ item, busy, change, update, edit, shelf }} />
+  return (
+    <li className={'bookmark living-card kind-' + type}>
+      {shelf ? (
+        <>
+          <Shelf {...{ item, owner, linkProps, group }} edit={preview} />
+          {favorite}
+          {actions}
+        </>
+      ) : (
+        <>
+          <GridPreview
+            {...{ item, owner, linkProps, busy, update }}
+            edit={preview}
+            readPdf={setReader}
+          />
+          {favorite}
+          <div className="card-bottom">
+            {(group || item.tags.length > 0) && (
+              <div className="card-meta">
+                {group && (
+                  <span>
+                    <CollectionIcon group={group} />
+                    {group.name}
+                  </span>
+                )}
+                {item.tags.map((tag) => (
+                  <span key={tag}>#{tag}</span>
+                ))}
+              </div>
+            )}
+            {item.url && (
+              <>
+                <button
+                  className="read-toggle"
+                  aria-pressed={!!item.read}
+                  disabled={busy}
+                  onClick={() => update({ read: !item.read })}
+                >
+                  <span>{item.read && <Icon name="check" />}</span>
+                  {item.read ? 'Mark unread' : 'Mark as read'}
+                </button>
+                <a {...linkProps} className="visit" aria-label="Open link">
+                  <Icon name="arrow" />
+                </a>
+              </>
+            )}
+            {type === 'checklist' && <Progress rows={item.rows} />}
+            {actions}
+          </div>
+        </>
+      )}
+      {reader !== null && (
+        <CardReader
+          {...{ item, owner, edit }}
+          close={() => setReader(null)}
+          initialPage={reader.page}
+          file={reader.file}
+        />
+      )}
     </li>
   )
 }
