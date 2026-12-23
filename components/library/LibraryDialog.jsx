@@ -2,9 +2,51 @@ import { useEffect, useRef, useState } from 'react'
 import { pickUnread } from '../../utils/links'
 import Icon from '../Icon'
 import CollectionForm from './CollectionForm'
-import LinkForm from './LinkForm'
 import LinkInfo from './LinkInfo'
-import { CollectionList } from './Navigation'
+import { NavLink } from 'react-router'
+import { CollectionIcon } from './Navigation'
+import '../../styles/collection-sheet.css'
+
+function CollectionGrid({ collections, links, base, close, open }) {
+  const counts = new Map()
+  for (const { archived, collection_id: id } of links) {
+    if (id && !archived) counts.set(id, (counts.get(id) || 0) + 1)
+  }
+  return (
+    <>
+      {collections.length ? (
+        <nav className="collection-grid" aria-label="Choose a collection">
+          {collections.map((group) => {
+            const count = counts.get(group.id) || 0
+            return (
+              <NavLink
+                key={group.id}
+                to={base + '/collections/' + group.id}
+                onClick={close}
+                title={group.name}
+                aria-label={group.name}
+                aria-describedby={'count-' + group.id}
+                style={{ '--folder': group.color }}
+              >
+                <CollectionIcon group={group} />
+                <strong>{group.name}</strong>
+                <small id={'count-' + group.id}>
+                  {count} {count === 1 ? 'item' : 'items'}
+                </small>
+                <Icon name="check" />
+              </NavLink>
+            )
+          })}
+        </nav>
+      ) : (
+        <p>Keep related saves together in your first collection.</p>
+      )}
+      <button className="btn primary" onClick={() => open('collection')}>
+        <Icon name="plus" /> New collection
+      </button>
+    </>
+  )
+}
 
 function Surprise({ links, busy, change, close, markOpened }) {
   const [url, setUrl] = useState(() => pickUnread(links)?.url)
@@ -59,16 +101,12 @@ function Surprise({ links, busy, change, close, markOpened }) {
 export default function LibraryDialog(props) {
   const { type, item, close, error, busy } = props
   const ref = useRef(null)
-  const dirty = useRef(false)
-  const initialGroup =
-    (item ? item.collection_id : props.collectionId || props.defaultCollection) || ''
-  const [groupId, setGroupId] = useState(initialGroup)
-  const group = props.collections.find((group) => group.id === groupId)
+  const groups = type === 'groups'
+  const drag = useRef(null)
   function dismiss() {
-    if (!busy && (!dirty.current || confirm('Discard unsaved changes?'))) close()
+    if (!busy) close()
   }
   const titles = {
-    link: item ? 'Edit ' + item.type : 'Add to ' + (group?.name || 'My Box'),
     collection: item ? 'Edit collection' : 'New collection',
     groups: 'Collections',
     surprise: 'Surprise Me',
@@ -77,46 +115,53 @@ export default function LibraryDialog(props) {
     const dialog = ref.current
     dialog.showModal()
     dialog.querySelector('[data-focus]')?.focus()
-    const viewport = window.visualViewport
-    function resize() {
-      dialog.style.setProperty('--visible-height', viewport.height * 0.92 + 'px')
-    }
-    if (viewport && type === 'link') {
-      resize()
-      viewport.addEventListener('resize', resize)
-    }
-    return () => {
-      viewport?.removeEventListener('resize', resize)
-      dialog.close()
-    }
+    return () => dialog.close()
   }, [type])
   return (
     <dialog
       ref={ref}
-      className={type === 'link' ? 'link-dialog' : undefined}
       aria-labelledby="dialog-title"
+      className={groups ? 'collection-sheet' : undefined}
+      onClick={(event) => {
+        if (!groups || event.target !== event.currentTarget) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        if (
+          event.clientY < bounds.top ||
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right
+        )
+          dismiss()
+      }}
       onCancel={(event) => {
         event.preventDefault()
         dismiss()
       }}
     >
-      <div className="flex justify-between items-center mb-6">
+      <div
+        className={groups ? 'collection-head' : 'flex justify-between items-center mb-6'}
+        onPointerDown={(event) => {
+          if (groups && event.pointerType === 'touch' && !event.target.closest('button')) {
+            drag.current = event.clientY
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }
+        }}
+        onPointerCancel={() => (drag.current = null)}
+        onPointerUp={(event) => {
+          if (drag.current !== null && event.clientY - drag.current > 65) dismiss()
+          drag.current = null
+        }}
+      >
         <h2 id="dialog-title">{titles[type]}</h2>
         <button disabled={busy} aria-label="Close" onClick={dismiss}>
           <Icon name="close" />
         </button>
       </div>
-      {type === 'groups' && (
-        <nav className="group-list">
-          <CollectionList {...props} />
-        </nav>
-      )}
-      {type === 'link' && <LinkForm {...props} {...{ dirty, initialGroup, groupId, setGroupId }} />}
+      {groups && <CollectionGrid {...props} />}
       {type === 'collection' && <CollectionForm {...props} />}
       {type === 'surprise' && (
         <Surprise {...props} links={props.links.filter((item) => item.url)} />
       )}
-      {type !== 'link' && error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error}</p>}
     </dialog>
   )
 }

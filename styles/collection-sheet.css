@@ -1,0 +1,162 @@
+.library dialog.collection-sheet[open] {
+  --edge: #171412;
+  --sheet: #fffdf8;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  max-width: 100%;
+  max-height: 88dvh;
+  margin: auto auto 0;
+  padding: 0 clamp(16px, 5vw, 24px) max(20px, env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  border: 2px solid var(--edge);
+  border-bottom: 0;
+  box-shadow: 0 -2px var(--edge);
+  background: var(--sheet);
+  overflow: hidden;
+}
+[data-theme='dark'] .library dialog.collection-sheet[open] {
+  --sheet: #282420;
+  --edge: #060504;
+}
+.library .collection-sheet::backdrop {
+  background: #17141285;
+  backdrop-filter: blur(4px);
+}
+.collection-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0 10px;
+  touch-action: none;
+}
+.collection-head::before {
+  content: '';
+  position: absolute;
+  background: currentColor;
+  opacity: 0.18;
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  top: 10px;
+  left: calc(50% - 20px);
+}
+.library .collection-sheet h2 {
+  font-size: clamp(26px, 7.5vw, 32px);
+  letter-spacing: -0.05em;
+}
+.collection-head button {
+  width: 44px;
+  height: 44px;
+  margin-right: -9px;
+  opacity: 0.7;
+}
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 -5px;
+  padding: 5px 6px 10px 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.collection-grid a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px;
+  background: color-mix(in srgb, var(--folder) 20%, var(--sheet));
+  border-radius: 17px;
+  border: 2px solid var(--edge);
+  box-shadow: 2px 3px var(--edge);
+}
+.collection-grid a.active {
+  background: var(--folder);
+  color: #171412;
+}
+.collection-grid a > svg {
+  display: none;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.collection-grid a.active > svg {
+  display: block;
+}
+.collection-grid .collection-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.collection-grid strong {
+  margin: 10px 0 3px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.collection-grid small {
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.77;
+}
+.library .collection-sheet .primary {
+  flex: none;
+  margin: 12px 2px 0 0;
+  border-radius: 16px;
+}
+@media (min-width: 540px) {
+  .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-height: 500px) {
+  .collection-head {
+    padding-block: 12px 0;
+  }
+  .collection-grid a {
+    padding: 8px;
+  }
+  .collection-grid strong {
+    margin-top: 5px;
+  }
+  .library .collection-sheet .primary {
+    margin-top: 5px;
+    padding-block: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .library dialog.collection-sheet[open] {
+    animation: collection-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .collection-grid a:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+}
+@keyframes collection-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Keep the last folder aligned with both edges on phones. */
+@media (max-width: 539px) {
+  .collection-grid a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    padding-right: 40px;
+    align-items: center;
+  }
+  .collection-grid a:last-child:nth-child(odd) .collection-icon {
+    grid-row: span 2;
+  }
+  .collection-grid a:last-child:nth-child(odd) strong {
+    margin-top: 0;
+  }
+}

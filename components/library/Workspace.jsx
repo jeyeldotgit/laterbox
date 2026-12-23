@@ -2,7 +2,7 @@ import Avatar from '../settings/Avatar'
 import { defaults, saveSettings } from '../../services/settings'
 import { useTheme } from '../../hooks/useTheme'
 import { useState, useLayoutEffect } from 'react'
-import { Link, Navigate, Outlet, useParams, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useParams, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../../hooks/session'
 import { useProfile } from '../../hooks/useProfile'
 import { ExtensionReminder } from '../onboarding/ExtensionOffer'
@@ -13,6 +13,7 @@ import { pendingImports } from '../../utils/items'
 import Brand from '../Brand'
 import Icon from '../Icon'
 import Navigation, { AccountAction } from './Navigation'
+import CaptureDialog from './CaptureDialog'
 import LibraryDialog from './LibraryDialog'
 import '../../styles/library.css'
 
@@ -58,7 +59,8 @@ function ProfileGate({ user, signedIn }) {
 
 function Shell({ user, signedIn, profile, setProfile }) {
   useTheme(profile.theme)
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  const navigate = useNavigate()
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
@@ -75,13 +77,43 @@ function Shell({ user, signedIn, profile, setProfile }) {
     localStorage.setItem('laterbox-sidebar', collapsed ? 'expanded' : 'compact')
     setCollapsed(!collapsed)
   }
+  const [receipt, setReceipt] = useState(null)
+  useLayoutEffect(() => {
+    if (!receipt) return
+    const timeout = setTimeout(() => setReceipt(null), 4500)
+    return () => clearTimeout(timeout)
+  }, [receipt])
+  const toast = receipt && (
+    <div className="capture-toast" role="status">
+      <Icon name="check" />
+      <span>Saved to {receipt.name}</span>
+      {receipt.saved.id && (
+        <button
+          disabled={busy}
+          onClick={async () => {
+            if (await change(receipt.table, 'delete', receipt.saved)) setReceipt(null)
+          }}
+        >
+          Undo
+        </button>
+      )}
+    </div>
+  )
   const [dialog, setDialog] = useState(null)
+  useLayoutEffect(() => {
+    if (!loading && state?.incoming) {
+      if (state.owner === (user?.id || null)) setDialog({ type: 'link', incoming: state.incoming })
+      else setError('Your account changed. Share again to choose a destination.')
+      navigate(pathname, { replace: true, state: null })
+    }
+  }, [loading, state, pathname, navigate, user?.id, setError])
   const [device] = useState(deviceLibrary)
   const [imported, setImported] = useState(false)
   const imports = user && !imported ? pendingImports(device.links, links) : []
 
   function open(type, item) {
     setError('')
+    setReceipt(null)
     setDialog({ type, item })
   }
   function close() {
@@ -184,7 +216,13 @@ function Shell({ user, signedIn, profile, setProfile }) {
           {loading ? <p>Loading your box…</p> : <Outlet context={context} />}
         </main>
       </div>
-      {dialog && <LibraryDialog key={dialog.type} {...context} {...dialog} />}
+      {dialog?.type === 'link' ? (
+        <CaptureDialog {...context} {...dialog} toast={toast} onSaved={setReceipt} />
+      ) : dialog ? (
+        <LibraryDialog key={dialog.type} {...context} {...dialog} />
+      ) : (
+        toast
+      )}
     </div>
   )
 }
