@@ -21,6 +21,7 @@ export const router = createBrowserRouter([
   { path: '/', Component: Home },
   { path: '/onboarding', lazy: { Component: async () => (await import('./pages/Onboarding')).default } },
   { path: '/extension', Component: ExtensionDestination },
+  { path: '/capture', lazy: { Component: async () => (await import('./pages/Capture')).default } },
   { path: '/auth', lazy: { Component: async () => (await import('./pages/Auth')).default } },
   { path: '/login', element: <Navigate replace to="/auth" /> },
   { path: '/signup', element: <Navigate replace to="/auth" /> },
