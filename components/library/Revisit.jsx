@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
+import DailyBox from './DailyBox'
 import { DueReminders } from './Reminders'
 
+// Keep daily picks and the full reminder list on the same clock, even across midnight.
 export default function Revisit({ user, links, ...actions }) {
   const [now, setNow] = useState(Date.now)
+  const { state } = useLocation()
+  const showPicks = state?.quickAccess === 'daily'
 
   useEffect(() => {
     const tick = () => setNow(Date.now())
@@ -21,5 +26,24 @@ export default function Revisit({ user, links, ...actions }) {
     }
   }, [links, now])
 
-  return <DueReminders links={links} now={now} {...actions} />
+  useEffect(() => {
+    if (!showPicks) return
+    const picks = document.getElementById('daily-box')
+    picks?.focus({ preventScroll: true })
+    picks?.scrollIntoView({ block: 'nearest' })
+  }, [showPicks])
+
+  return (
+    <>
+      <DailyBox
+        key={user?.id || 'local'}
+        user={user}
+        links={links}
+        now={now}
+        showEmpty={showPicks}
+        {...actions}
+      />
+      <DueReminders links={links} now={now} {...actions} />
+    </>
+  )
 }
