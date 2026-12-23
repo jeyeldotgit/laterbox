@@ -1,4 +1,5 @@
 const icons = {
+  bell: 'M6 9a6 6 0 0 1 12 0c0 5 2 5 2 8H4c0-3 2-3 2-8Zm4 11q2 3 4 0',
   prev: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   start: 'M6 3L21 12 6 21Z',

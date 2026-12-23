@@ -23,7 +23,7 @@ export function celebrate(target) {
   }
 }
 
-export default function CardActions({ item, busy, change, update, edit, shelf }) {
+export default function CardActions({ item, busy, change, update, edit, shelf, open }) {
   const id = useId()
   const menu = useRef(null)
   const [visible, setVisible] = useState(false)
@@ -44,7 +44,8 @@ export default function CardActions({ item, busy, change, update, edit, shelf })
     if (popup.matches(':popover-open')) return
     const rect = target.getBoundingClientRect()
     popup.style.left = Math.max(8, rect.right - 184) + 'px'
-    const above = rect.top > 232 && rect.bottom + 232 > innerHeight
+    const above = rect.top > innerHeight - rect.bottom && rect.bottom + 310 > innerHeight
+    popup.style.maxHeight = Math.max(0, (above ? rect.top : innerHeight - rect.bottom) - 12) + 'px'
     popup.style.top = above ? 'auto' : rect.bottom + 4 + 'px'
     popup.style.bottom = above ? innerHeight - rect.top + 4 + 'px' : 'auto'
   }
@@ -62,10 +63,13 @@ export default function CardActions({ item, busy, change, update, edit, shelf })
         className="card-more"
         popoverTarget={id}
         aria-label="More actions"
-        title="More actions"
+        title={item.reminder_at && !item.archived
+          ? 'Reminder · ' + new Date(item.reminder_at).toLocaleString()
+          : 'More actions'}
         onClick={position}
       >
         <Icon name="more" />
+        {item.reminder_at && !item.archived && <Icon name="bell" />}
       </button>
       <div
         className="card-menu"
@@ -78,6 +82,12 @@ export default function CardActions({ item, busy, change, update, edit, shelf })
           <Icon name="edit" />
           Edit {item.type === 'pdf' ? 'PDF' : item.type}
         </button>
+        {!item.archived && (
+          <button disabled={busy} onClick={() => choose(() => open('reminder', item))}>
+            <Icon name="bell" />
+            {item.reminder_at ? 'Edit reminder' : 'Remind me'}
+          </button>
+        )}
         {shelf && item.url && (
           <button disabled={busy} onClick={() => choose(() => update({ read: !item.read }))}>
             <Icon name="check" />

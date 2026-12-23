@@ -217,7 +217,7 @@ export default function BookmarkCard({
       <Icon name="star" fill={item.favorite ? '#ffd25e' : 'none'} />
     </button>
   )
-  const actions = <CardActions {...{ item, busy, change, update, edit, shelf }} />
+  const actions = <CardActions {...{ item, busy, change, update, edit, shelf, open }} />
   return (
     <li
       data-card={item.type + item.id}

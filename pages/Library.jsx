@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useOutletContext, useLocation } from 'react-router'
 import Icon from '../components/Icon'
+import Revisit from '../components/library/Revisit'
 import BookmarkCard from '../components/library/BookmarkCard'
 import { CollectionIcon } from '../components/library/Navigation'
 import { itemTitle, matches } from '../utils/items'
@@ -95,6 +96,7 @@ function LibraryView({
           </button>
         </div>
       </div>
+      {view === 'box' && <Revisit {...{ user, links, open, busy, change, markOpened }} />}
       {section.length ? (
         <>
           <div className="tools">
