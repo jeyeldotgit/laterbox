@@ -18,6 +18,19 @@ export default function Extension() {
         </p>
         {!mobile && !installed && <InstallGuide />}
         <InstallApp />
+        <section className="mt-8">
+          <h2>Quick access</h2>
+          <p>
+            On supported devices, press and hold or right-click the installed Laterbox icon
+            to open Quick Capture or Daily Box.
+          </p>
+          {!mobile && (
+            <p>
+              In your library, press <kbd>Alt + Shift + A</kbd> to add a save or{' '}
+              <kbd>Alt + Shift + B</kbd> for today’s picks.
+            </p>
+          )}
+        </section>
       </div>
     </div>
   )

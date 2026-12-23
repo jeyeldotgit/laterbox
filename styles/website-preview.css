@@ -1,0 +1,32 @@
+.site-initial {
+  font: 800 24px/1 'Bricolage Grotesque Variable', sans-serif;
+  color: var(--ink);
+}
+.site-excerpt {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  width: 86%;
+  height: 100%;
+  padding: 14px 16px;
+  margin-top: 48px;
+  border: 1.5px solid;
+  border-radius: 10px 10px 0 0;
+  background: var(--paper, #fffdf8);
+  color: var(--text, var(--ink));
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.site-excerpt strong, .site-excerpt > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  -webkit-line-clamp: 1;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.site-excerpt > span {
+  -webkit-line-clamp: 3;
+  font-size: 13px;
+  line-height: 1.35;
+}

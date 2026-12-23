@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import CardReader from './CardReader'
 import Icon from '../Icon'
+import WebsitePreview from './WebsitePreview'
 import { Thumbnail } from './LinkInfo'
 import { CollectionIcon } from './Navigation'
 import SavedImage from './SavedImage'
@@ -113,7 +114,13 @@ function Shelf({ item, owner, edit, linkProps, group }) {
         <VoicePlayer item={item} owner={owner} shelf />
       ) : (
         <span className="shelf-icon">
-          {type === 'image' ? <SavedImage {...{ item, owner }} /> : <Icon name={type} />}
+          {item.url ? (
+            <WebsitePreview key={item.url} url={item.url} meta={item.meta} compact />
+          ) : type === 'image' ? (
+            <SavedImage {...{ item, owner }} />
+          ) : (
+            <Icon name={type} />
+          )}
         </span>
       )}
       {item.url ? (
@@ -210,7 +217,7 @@ export default function BookmarkCard({
       <Icon name="star" fill={item.favorite ? '#ffd25e' : 'none'} />
     </button>
   )
-  const actions = <CardActions {...{ item, busy, change, update, edit, shelf }} />
+  const actions = <CardActions {...{ item, busy, change, update, edit, shelf, open }} />
   return (
     <li
       data-card={item.type + item.id}
@@ -226,6 +233,11 @@ export default function BookmarkCard({
       }}
       className={'bookmark living-card kind-' + type}
     >
+      {item.pinned && (
+        <span className="card-pin" role="img" aria-label="Pinned" title="Pinned">
+          <Icon name="pin" />
+        </span>
+      )}
       {shelf ? (
         <>
           <Shelf {...{ item, owner, linkProps, group }} edit={preview} />

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useOutletContext, useLocation } from 'react-router'
 import Icon from '../components/Icon'
+import Revisit from '../components/library/Revisit'
 import BookmarkCard from '../components/library/BookmarkCard'
 import { CollectionIcon } from '../components/library/Navigation'
-import { itemTitle, matches } from '../utils/items'
+import { visibleItems } from '../utils/items'
 import { selectLinks } from '../utils/links'
 
 export default function Library({ view }) {
@@ -35,13 +36,7 @@ function LibraryView({
   const group = groups.get(collectionId)
   if (collectionId && !group) return <Link to={base}>Collection unavailable. Return to My Box</Link>
   const section = selectLinks(links, view, collectionId)
-  const visible = section.filter((item) => matches(item, filter, query))
-  if (order === 'Oldest first') visible.reverse()
-  if (order === 'Alphabetical') {
-    visible.sort((a, b) =>
-      itemTitle(a).localeCompare(itemTitle(b), undefined, { sensitivity: 'base', numeric: true }),
-    )
-  }
+  const visible = visibleItems(section, filter, query, order)
   const titles = {
     box: (
       <>
@@ -95,6 +90,7 @@ function LibraryView({
           </button>
         </div>
       </div>
+      {view === 'box' && <Revisit {...{ user, links, open, busy, change, markOpened }} />}
       {section.length ? (
         <>
           <div className="tools">

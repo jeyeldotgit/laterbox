@@ -17,3 +17,12 @@ export function dropPatch(item, destination) {
   if (item.archived && destination !== 'archive') patch.archived = false
   return Object.keys(patch).some((key) => (item[key] ?? null) !== patch[key]) ? patch : null
 }
+
+export function quickAccessKey(event) {
+  if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return
+  if (event.defaultPrevented || event.repeat || event.isComposing) return
+  if (event.target.isContentEditable || event.target.closest?.('input, textarea, select, [role="textbox"]'))
+    return
+  if (event.code === 'KeyA') return 'capture'
+  if (event.code === 'KeyB') return 'daily'
+}

@@ -1,0 +1,69 @@
+.reminder-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.reminder-form small, .reminder-form p, .reminders time {
+  display: block;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.reminder-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reminder-presets button, .reminders li > button {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid;
+  font-size: 14px;
+}
+.reminder-presets button:hover, .reminders li > button:first-of-type {
+  color: var(--ink);
+  background: var(--lime);
+}
+.reminders {
+  margin-top: 24px;
+  border: 2px solid;
+  border-radius: 16px;
+  box-shadow: 3px 4px var(--ink);
+  background: var(--paper, #fffdf7);
+}
+.library .reminders > button {
+  width: 100%;
+  padding: 12px 16px;
+  justify-content: start;
+  font-weight: 800;
+}
+.reminders > button svg:first-child { fill: #ffca38; stroke: var(--ink) }
+.reminders > button svg:last-child { margin-left: auto }
+.reminders ul { max-height: 42dvh; overflow: auto }
+.reminders li {
+  padding: 12px 16px;
+  border-top: 1px solid;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.reminders li div { flex: 1 1 220px; min-width: 0 }
+.library .reminders li div :is(button, a) {
+  display: block;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  font-weight: 800;
+}
+.reminders li div :is(button, a):hover { text-decoration: underline }
+.living-card .card-more svg + svg {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  top: -1px;
+  right: 0;
+  fill: #ffca38;
+  stroke: var(--ink);
+}

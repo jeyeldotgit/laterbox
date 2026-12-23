@@ -12,6 +12,18 @@
     {"src":"/laterbox-192.png","sizes":"192x192","type":"image/png"},
     {"src":"/laterbox-512.png","sizes":"512x512","type":"image/png"}
   ],
+  "shortcuts": [
+    {
+      "name": "Quick Capture",
+      "description": "Add a new save to Laterbox",
+      "url": "/extension?quick=capture"
+    },
+    {
+      "name": "Daily Box",
+      "description": "Open today's picks",
+      "url": "/extension?quick=daily"
+    }
+  ],
   "share_target": {
     "action": "/capture",
     "method": "POST",

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 
+const recent = new Map()
 const pending = new Map()
 export function preview(url) {
+  const cached = recent.get(url)
+  if (cached?.expires > Date.now()) return Promise.resolve(cached.data)
   if (!pending.has(url)) {
     const request = fetch('/api/preview', {
       method: 'POST',
@@ -9,7 +12,14 @@ export function preview(url) {
       body: JSON.stringify({ url }),
       signal: AbortSignal.timeout(10000),
     })
-      .then((response) => response.json())
+      .then(async (response) => {
+        if (!response.ok) return {}
+        const data = await response.json()
+        // Avoid re-fetching image-less pages when switching layouts.
+        if (recent.size >= 100) recent.delete(recent.keys().next().value)
+        recent.set(url, { data, expires: Date.now() + 300000 })
+        return data
+      })
       .catch(() => ({}))
       .finally(() => pending.delete(url))
     pending.set(url, request)

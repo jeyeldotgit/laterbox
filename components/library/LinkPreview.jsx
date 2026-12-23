@@ -1,23 +1,14 @@
 import { useState } from 'react'
+import WebsitePreview from './WebsitePreview'
 import Icon from '../Icon'
 
 export default function LinkPreview({ url, meta, title, setTitle }) {
   const [editing, setEditing] = useState(false)
-  const [broken, setBroken] = useState('')
   const host = new URL(url).hostname.replace(/^www\./, '')
   return (
     <div className="link-preview">
       <div className="preview-cover">
-        {meta?.image && meta.image !== broken ? (
-          <img
-            src={meta.image}
-            alt=""
-            referrerPolicy="no-referrer"
-            onError={() => setBroken(meta.image)}
-          />
-        ) : (
-          <Icon name="link" />
-        )}
+        <WebsitePreview key={url} url={url} meta={meta} compact />
       </div>
       <div className="preview-copy">
         <a href={url} target="_blank" rel="noreferrer">

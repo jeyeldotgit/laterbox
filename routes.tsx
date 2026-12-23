@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { createBrowserRouter, Navigate, useSearchParams, type RouteObject } from 'react-router'
 import { useSession } from './hooks/session'
 import Home from './pages/Home'
 import Library from './pages/Library'
@@ -6,7 +6,10 @@ const workspace = () => import('./components/library/Workspace')
 
 function ExtensionDestination() {
   const user = useSession()
-  return <Navigate replace to={user ? '/box' : '/local'} />
+  const [params] = useSearchParams()
+  const quickAccess = params.get('quick')
+  const state = quickAccess === 'daily' || quickAccess === 'capture' ? { quickAccess } : null
+  return <Navigate replace to={user ? '/box' : '/local'} state={state} />
 }
 
 const libraryRoutes: RouteObject[] = [

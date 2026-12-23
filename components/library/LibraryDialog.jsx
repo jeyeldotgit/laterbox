@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { pickUnread } from '../../utils/links'
 import Icon from '../Icon'
+import { ReminderForm } from './Reminders'
 import CollectionForm from './CollectionForm'
 import LinkInfo from './LinkInfo'
 import { NavLink } from 'react-router'
@@ -116,6 +117,7 @@ export default function LibraryDialog(props) {
   const titles = {
     collection: item ? 'Edit collection' : 'New collection',
     groups: 'Collections',
+    reminder: item?.reminder_at ? 'Edit reminder' : 'Remind me',
     surprise: 'Surprise Me',
   }
   useEffect(() => {
@@ -182,6 +184,7 @@ export default function LibraryDialog(props) {
           <Icon name="close" />
         </button>
       </div>
+      {type === 'reminder' && <ReminderForm {...props} />}
       {groups && <CollectionGrid {...props} />}
       {type === 'collection' && <CollectionForm {...props} />}
       {type === 'surprise' && (
