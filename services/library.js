@@ -53,7 +53,7 @@ export async function fetchLibrary(owner) {
   let results
   try {
     results = await Promise.all([
-      fetchRows(owner, 'bookmarks', fields + ',created_at'),
+      fetchRows(owner, 'bookmarks', '*'),
       fetchRows(owner, 'items', '*'),
       fetchCollections(owner),
     ])
@@ -213,23 +213,29 @@ export async function importDevice(owner, links, collections) {
       )
       .throwOnError()
   }
-  const rows = links
-    .filter((item) => item.url)
-    .map(
-      ({ url, tags, read, meta, title, notes, favorite, archived, collection_id, created_at }) => ({
-        user_id: owner,
-        url,
-        created_at,
-        tags,
-        read,
-        meta: meta ?? null,
-        title: title ?? '',
-        notes: notes ?? '',
-        favorite: !!favorite,
-        archived: !!archived,
-        collection_id: collection_id ?? null,
-      }),
-    )
+  const bookmarks = links.filter((item) => item.url)
+  // Bulk upserts share a column list. Omit pinned for pre-008 accounts when unused.
+  const includePins = bookmarks.some((item) => item.pinned)
+  const rows = bookmarks.map(
+    ({
+      url, tags, read, meta, title, notes, favorite, archived,
+      collection_id, created_at, reminder_at, pinned,
+    }) => ({
+      user_id: owner,
+      url,
+      created_at,
+      ...(includePins && { pinned: !!pinned }),
+      ...(reminder_at && { reminder_at }),
+      tags,
+      read,
+      meta: meta ?? null,
+      title: title ?? '',
+      notes: notes ?? '',
+      favorite: !!favorite,
+      archived: !!archived,
+      collection_id: collection_id ?? null,
+    }),
+  )
   if (rows.length)
     await supabase
       .from('bookmarks')

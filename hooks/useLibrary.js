@@ -2,6 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchLibrary, persist, importDevice, retryCleanup } from '../services/library'
 import { preview } from './usePreview'
 
+function changeError(err) {
+  if (err.code === 'PGRST204') {
+    if (/pinned/.test(err.message)) return 'Account pins need database migration 008.'
+    if (/reminder_at/.test(err.message)) return 'Account reminders need database migration 007.'
+    if (/duration_ms|size_bytes/.test(err.message))
+      return 'PDFs and voice memos need database migration 006. Your draft is still here.'
+  }
+  if (err.name === 'QuotaExceededError') return 'Device storage is full. Free up space and try again.'
+  if (err.code === '23505') return 'Already saved in your box.'
+  return 'Could not save changes. Please try again.'
+}
+
 export function useLibrary(owner) {
   const [library, setLibrary] = useState({ links: [], collections: [] })
   const [loading, setLoading] = useState(true)
@@ -81,15 +93,7 @@ export function useLibrary(owner) {
       return saved || true
     } catch (err) {
       if (operation === 'import') await refresh()
-      setError(
-        err.code === 'PGRST204' && /duration_ms|size_bytes/.test(err.message)
-          ? 'PDFs and voice memos need database migration 006. Your draft is still here.'
-          : err.name === 'QuotaExceededError'
-            ? 'Device storage is full. Free up space and try again.'
-            : err.code === '23505'
-              ? 'Already saved in your box.'
-              : 'Could not save changes. Please try again.',
-      )
+      setError(changeError(err))
       return false
     } finally {
       setBusy(false)
