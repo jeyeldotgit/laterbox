@@ -15,6 +15,32 @@ Move the web app, Fastify API, and AI worker into explicit npm workspaces. Give 
 
 Keep the existing browser paths `/api/preview`, `/api/search`, and `/api/ask`. Vite forwards them to Fastify in development. Keep an HTTP adapter for the existing Vercel deployment during rollout. The same API package can start as a standalone process. The worker builds and runs independently and keeps its own credentials and model dependencies.
 
+### A1 workspace decisions
+
+| Workspace | npm package | Source entry and output |
+| --- | --- | --- |
+| `apps/web` | `@laterbox/web` | `index.html` and `main.jsx` move together. Vite writes `apps/web/dist`. E4 types the browser entry point. |
+| `apps/api` | `@laterbox/api` | `src/app.ts` exports the Fastify factory and `src/server.ts` starts the standalone process. Node runs `dist/server.js`. The Vercel handlers in root `api/` use the factory. |
+| `apps/worker` | `@laterbox/worker` | `src/index.ts` starts the queue and embedding listener. Node runs `dist/index.js`. Model files live under `apps/worker/models/` for both source tooling and the compiled process. |
+| `packages/contracts` | `@laterbox/contracts` | `src/index.ts` exports boundary types and schemas. The package exposes built JavaScript and declarations from `dist/`. |
+| `packages/library` | `@laterbox/library` | `src/index.ts` exports browser-safe library functions. The package exposes built JavaScript and declarations from `dist/`. |
+
+Use one root npm lockfile for `apps/*` and `packages/*`. Leave Supabase migrations at `supabase/migrations/`. During the migration, keep the existing root Vite and Vercel build paths usable until the workspace build and adapter take over.
+
+| Local endpoint | Configuration |
+| --- | --- |
+| Web at `http://127.0.0.1:5173` | Browser URLs stay relative. Vite forwards `/api/preview`, `/api/search`, and `/api/ask` unchanged to the API. Hosted traffic uses the same paths through root `api/`. |
+| API at `http://127.0.0.1:8788` | Standalone defaults to loopback and accepts `HOST` and `PORT` in its process environment. Use `LATERBOX_API_ORIGIN` to change the local Vite proxy target. |
+| Worker at `http://127.0.0.1:8787/embed` | The API calls the worker using `AI_EMBED_URL` and `AI_EMBED_SECRET`. The worker keeps its own `HOST` and `PORT` settings. |
+
+| Owner | Environment |
+| --- | --- |
+| Web build and extension | Keep `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_AI_PROVIDER_NAME`, and `VITE_LATERBOX_URL` in the existing web configuration. Vite and the extension build resolve local web configuration from the repository root during the move. |
+| API process and Vercel functions | Read the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to create a caller-scoped database client. `AI_EMBED_URL` and `AI_EMBED_SECRET` are server configuration. `LATERBOX_API_ORIGIN` is for the Vite process only. |
+| Worker process | Read `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_EMBED_SECRET`, `HOST`, and `PORT` from the worker environment. The worker alone receives the service-role key. Share the embedding secret with the API through the environment. |
+
+Vite serves the web `public/` files at the origin root. Preserve `/manifest.webmanifest`, `/share-worker.js`, the icon URLs, and `/capture` for installed PWA shares. Keep the extension source and build under the web workspace. It currently generates `extension/unpacked/` and `extension/laterbox.zip`; the app imports the zip as a Vite asset and the browser downloads it as `laterbox.zip`. Preserve that download and the `/capture?extension` handoff after relocation.
+
 ## Parallel assignments
 
 **After A1, start A2, B1, C1, D1, E1, F1, and G1 in parallel.** API and worker can develop against fixtures while web relocation and deployment work proceed. Task IDs in the last column are merge prerequisites.
@@ -93,6 +119,17 @@ Only A edits or regenerates root lockfiles. Each owner declares dependencies in 
 | G2 | Point cross-app tests at workspace exports. Run clean install, package typechecks, web and extension builds, and the real-model HTTP verification. Verify browser builds exclude worker dependencies and server credentials. | A3, C5, D5, E4, G1 |
 | G3 | Verify web → API → worker → Supabase in staging with synthetic saves and two accounts. Exercise local fallback, outage recovery, and pending jobs across a worker restart. Record search latency and queue wait. | F4, G2 |
 | G4 | Remove obsolete root runtime copies after their replacement paths pass. Re-run verification from a clean checkout and record the release candidate and rollback target. Production promotion follows the staging result. | G3 |
+
+### G1 verification baseline
+
+The pre-migration baseline is Phase 4 on `976c785`. With Node 26.15.1 and npm 12.2.3, `npm test` passed all 24 test files, `tsc --noEmit` passed, `npm run build` produced the Vite app and extension, and `npm --prefix worker run verify -- --http` passed with local inference models. The HTTP fixture uses synthetic sessions, simulated Supabase transport, and a temporary loopback port. See [the Phase 4 release results](v2-phase-4-make-sense-of-everything.md#wave-4--local-release-results).
+
+| Coverage | Baseline evidence | Migration check |
+| --- | --- | --- |
+| Same-origin API | [`linkPreview.test.js`](../tests/linkPreview.test.js), [`search-api.test.js`](../tests/search-api.test.js), and [`phase4-http.js`](../tests/fixtures/phase4-http.js) cover the legacy handlers. | C5 compares Fastify responses to the existing contracts. G2 exercises all three relative URLs through the web proxy. F2 exercises the Vercel adapter and SPA rewrites in preview. |
+| Media and jobs | [`ai-release-media.test.js`](../tests/ai-release-media.test.js) covers synthetic queued media and [`worker/verify.js`](../worker/verify.js) runs the OCR, speech, and embedding models. | D5 verifies independent worker startup, expired leases, retries, and opt-out. G2 repeats real-model verification through the workspace boundaries. |
+| Deletion and consent | [`ai-release-retrieval.test.js`](../tests/ai-release-retrieval.test.js) checks corrections and source deletion. [`ai-release-privacy.test.js`](../tests/ai-release-privacy.test.js) covers stale results and in-flight withdrawal. | C5 keeps the stale-source and consent behavior through Fastify. G3 repeats deletion and opt-out with hosted auth and storage. |
+| Two-account isolation | [`ai-database.test.js`](../tests/ai-database.test.js), [`ai-release-privacy.test.js`](../tests/ai-release-privacy.test.js), and the HTTP fixture cover account scoping with fixture sessions. | G3 uses two staging accounts with synthetic saves and checks search, citations, and account switching. |
 
 ## Rollout criteria
 
