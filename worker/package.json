@@ -1,0 +1,17 @@
+{
+  "name": "laterbox-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "models": "node models.js",
+    "start": "node --env-file-if-exists=.env index.js",
+    "verify": "node verify.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/tgl": "1.0.0",
+    "sharp": "0.34.5",
+    "tesseract.js": "^7.0.0"
+  }
+}

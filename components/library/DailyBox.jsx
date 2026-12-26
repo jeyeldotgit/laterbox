@@ -96,7 +96,7 @@ export default function DailyBox({ links, user, open, markOpened, busy, now, sho
     }
   }
   function view(item) {
-    if (['note', 'image', 'pdf'].includes(item.type)) setReader(item)
+    if (['note', 'image', 'pdf'].includes(item.type) || item.media) setReader(item)
     else open('link', item)
   }
   const picks = dailyPicks(links, now, hidden)

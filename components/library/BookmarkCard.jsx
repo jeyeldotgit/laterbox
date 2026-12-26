@@ -87,7 +87,7 @@ function NoteArt() {
   )
 }
 
-function Shelf({ item, owner, edit, linkProps, group }) {
+function Shelf({ item, owner, edit, linkProps, group, excerpt }) {
   const { type } = item
   const meta = item.url
     ? new URL(item.url).hostname
@@ -99,6 +99,7 @@ function Shelf({ item, owner, edit, linkProps, group }) {
   const content = (
     <>
       <strong>{itemTitle(item)}</strong>
+      {excerpt && <small>{excerpt}</small>}
       <small>
         {labels[type]}
         {meta && ' · ' + meta}
@@ -180,6 +181,7 @@ function GridPreview({ item, owner, edit, linkProps, busy, update, readPdf }) {
 }
 
 export default function BookmarkCard({
+  excerpt,
   item,
   owner,
   group,
@@ -192,7 +194,7 @@ export default function BookmarkCard({
   const { type } = item
   const [reader, setReader] = useState(null)
   const edit = () => open('link', item)
-  const preview = ['image', 'note', 'pdf'].includes(type) ? () => setReader({ page: 1 }) : edit
+  const preview = ['image', 'note', 'pdf'].includes(type) || item.media ? () => setReader({ page: 1 }) : edit
   const update = (patch) => change(item.url ? 'bookmarks' : 'items', 'update', item, patch)
   const follow = (event) => markOpened(item, event)
   const linkProps = {
@@ -217,7 +219,10 @@ export default function BookmarkCard({
       <Icon name="star" fill={item.favorite ? '#ffd25e' : 'none'} />
     </button>
   )
-  const actions = <CardActions {...{ item, busy, change, update, edit, shelf, open }} />
+  const actions = (
+    <CardActions {...{ item, busy, change, update, edit, shelf, open }}
+      details={() => setReader({ page: 1 })} />
+  )
   return (
     <li
       data-card={item.type + item.id}
@@ -240,7 +245,7 @@ export default function BookmarkCard({
       )}
       {shelf ? (
         <>
-          <Shelf {...{ item, owner, linkProps, group }} edit={preview} />
+          <Shelf {...{ item, owner, linkProps, group, excerpt }} edit={preview} />
           {favorite}
           {actions}
         </>
@@ -252,6 +257,7 @@ export default function BookmarkCard({
             readPdf={setReader}
           />
           {favorite}
+          {excerpt && <p className="mt-2 line-clamp-3 text-sm wrap-anywhere">{excerpt}</p>}
           <div className="card-bottom">
             {(group || item.tags.length > 0) && (
               <div className="card-meta">

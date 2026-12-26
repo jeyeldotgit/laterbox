@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link, useOutletContext, useLocation } from 'react-router'
 import Icon from '../components/Icon'
 import Revisit from '../components/library/Revisit'
+import AskMyBox from '../components/library/AskMyBox'
 import BookmarkCard from '../components/library/BookmarkCard'
 import { CollectionIcon } from '../components/library/Navigation'
-import { visibleItems } from '../utils/items'
+import { useSemanticSearch } from '../hooks/useSemanticSearch'
+import { searchItems } from '../utils/items'
 import { selectLinks } from '../utils/links'
 
 export default function Library({ view }) {
@@ -34,9 +36,13 @@ function LibraryView({
   const [order, setOrder] = useState(profile.sort_order)
   const groups = new Map(collections.map((group) => [group.id, group]))
   const group = groups.get(collectionId)
+  const semantic = useSemanticSearch(
+    profile.ai_processing && (!collectionId || group) ? user?.id : null,
+    profile.ai_consent_version, query, view, collectionId, filter,
+  )
   if (collectionId && !group) return <Link to={base}>Collection unavailable. Return to My Box</Link>
   const section = selectLinks(links, view, collectionId)
-  const visible = visibleItems(section, filter, query, order)
+  const visible = searchItems(section, filter, query, order, semantic.hits)
   const titles = {
     box: (
       <>
@@ -148,16 +154,26 @@ function LibraryView({
               </select>
             </label>
           </div>
-          {!visible.length && <p className="py-8 text-center">No matching items.</p>}
+          {view === 'box' && user && profile.ai_processing && (
+            <AskMyBox key={user.id + '/' + profile.ai_consent_version}
+              owner={user.id} consentVersion={profile.ai_consent_version} links={links} open={open} />
+          )}
+          <div role="status" className="text-sm">
+            {semantic.pending && 'Looking for related matches…'}
+            {semantic.changed && 'A save changed during search. Showing keyword matches.'}
+            {semantic.failed && 'Semantic search unavailable. Showing keyword matches.'}
+          </div>
+          {!semantic.pending && !visible.length && <p className="py-8 text-center">No matching items.</p>}
           <ul
             key={profile.library_view}
             className={shelf ? 'cards list-view' : 'cards living-grid'}
           >
-            {visible.map((item) => (
+            {visible.map(({ item, excerpt }) => (
               <BookmarkCard
                 key={item.type + item.id}
                 owner={user?.id}
                 item={item}
+                excerpt={excerpt}
                 group={groups.get(item.collection_id)}
                 {...{ busy, open, change, markOpened, shelf }}
               />

@@ -1,3 +1,5 @@
+import OrganizationSuggestions from './OrganizationSuggestions'
+import { itemTitle } from '../../utils/items'
 import { useEffect, useRef, useState } from 'react'
 import { pickUnread } from '../../utils/links'
 import Icon from '../Icon'
@@ -119,6 +121,7 @@ export default function LibraryDialog(props) {
     groups: 'Collections',
     reminder: item?.reminder_at ? 'Edit reminder' : 'Remind me',
     surprise: 'Surprise Me',
+    suggestions: 'Suggested organization',
   }
   useEffect(() => {
     const dialog = ref.current
@@ -184,6 +187,12 @@ export default function LibraryDialog(props) {
           <Icon name="close" />
         </button>
       </div>
+      {type === 'suggestions' && (
+        <>
+          <strong className="break-all">{itemTitle(item)}</strong>
+          <OrganizationSuggestions item={item} owner={props.user?.id} library={props} />
+        </>
+      )}
       {type === 'reminder' && <ReminderForm {...props} />}
       {groups && <CollectionGrid {...props} />}
       {type === 'collection' && <CollectionForm {...props} />}

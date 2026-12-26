@@ -5,3 +5,4 @@ dist/
 .env.local
 extension/unpacked/
 extension/laterbox.zip
+worker/models/
