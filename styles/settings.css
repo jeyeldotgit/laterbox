@@ -360,3 +360,14 @@
     flex: 1;
   }
 }
+
+.processing-preference {
+  margin-top: 28px;
+}
+.processing-preference p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.processing-preference .read-switch {
+  margin-top: 12px;
+}

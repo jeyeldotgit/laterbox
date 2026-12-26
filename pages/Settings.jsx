@@ -156,7 +156,7 @@ export default function Settings() {
         )}
         {tab === 'Preferences' && (
           <>
-            <Preferences {...{ profile, collections, save }} />
+            <Preferences {...{ profile, user, collections, save }} />
             <span className="preference-status" role="status">
               {saving ? 'Saving…' : saved ? 'Preferences saved' : ''}
             </span>
