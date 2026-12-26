@@ -6,6 +6,7 @@ import { Link, Navigate, Outlet, useParams, useLocation, useNavigate } from 'rea
 import { useSession } from '../../hooks/session'
 import { useProfile } from '../../hooks/useProfile'
 import { ExtensionReminder } from '../onboarding/ExtensionOffer'
+import { useMediaText } from '../../hooks/useMediaText'
 import { useLibrary } from '../../hooks/useLibrary'
 import { supabase } from '../../services/supabase'
 import { deviceLibrary } from '../../services/library'
@@ -71,6 +72,7 @@ function Shell({ user, signedIn, profile, setProfile }) {
   const base = user ? '/box' : '/local'
   const library = useLibrary(user?.id)
   const { links, loading, issue, busy, change, error, setError } = library
+  const { enriched, refreshMedia } = useMediaText(profile.ai_processing && user?.id, links)
   const { collectionId } = useParams()
   const [sidebar, setSidebar] = useState(
     () => localStorage.getItem('laterbox-sidebar') || 'expanded',
@@ -184,6 +186,8 @@ function Shell({ user, signedIn, profile, setProfile }) {
   )?.id
   const context = {
     ...library,
+    links: enriched,
+    refreshMedia,
     async change(table, operation, item, patch, attachment) {
       const feedback =
         operation === 'update' && table !== 'collections' ? cardFeedback(item, patch) : null

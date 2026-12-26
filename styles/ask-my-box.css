@@ -1,0 +1,72 @@
+.ask-box {
+  margin: -10px 0 24px;
+  font-size: 15px;
+}
+.ask-box summary, .ask-box > form button, .box-answer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ask-box summary {
+  padding: 6px 0;
+  list-style: none;
+}
+.ask-box summary::-webkit-details-marker { display: none; }
+.ask-box summary svg { width: 18px; }
+.ask-box[open] summary svg:last-child { transform: rotate(180deg); }
+.ask-box[open] {
+  padding: 12px 18px 18px;
+  border: 2px solid currentColor;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--blue) 6%, transparent);
+}
+.ask-box > form { margin-top: 6px; }
+.ask-box > form > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ask-box > form input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1.5px solid;
+  border-radius: 12px;
+}
+.ask-box > form button {
+  background: #cff45e;
+  color: #171412;
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+.ask-box > form button:disabled { opacity: .55; cursor: default; }
+.box-answer:not(:empty) {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.box-answer blockquote { white-space: pre-wrap; font-size: 17px; }
+.box-answer button {
+  max-width: 100%;
+  margin: 6px 12px 0 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: left;
+}
+.box-answer button svg { flex: none; width: 16px; }
+
+.ask-box .card-reader {
+  --face: #fffdf8;
+  --tone: var(--ink);
+  --edge: var(--ink);
+}
+[data-theme='dark'] .ask-box .card-reader {
+  --face: #282420;
+  --tone: #fff6e5;
+  --edge: #090807;
+}

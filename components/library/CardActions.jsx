@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 import Icon from '../Icon'
 
@@ -23,7 +24,8 @@ export function celebrate(target) {
   }
 }
 
-export default function CardActions({ item, busy, change, update, edit, shelf, open }) {
+export default function CardActions({ item, busy, change, update, edit, shelf, open, details }) {
+  const context = useOutletContext()
   const id = useId()
   const menu = useRef(null)
   const [visible, setVisible] = useState(false)
@@ -91,6 +93,19 @@ export default function CardActions({ item, busy, change, update, edit, shelf, o
             <Icon name="bell" />
             {item.reminder_at ? 'Edit reminder' : 'Remind me'}
           </button>
+        )}
+        {context?.user && context.profile.ai_processing && !item.archived &&
+          (item.url || item.type === 'checklist') && (
+          <>
+            <button disabled={busy} onClick={() => choose(details)}>
+              <Icon name="book" />
+              View details
+            </button>
+            <button disabled={busy} onClick={() => choose(() => open('suggestions', item))}>
+              <Icon name="box" />
+              Suggestions
+            </button>
+          </>
         )}
         {shelf && item.url && (
           <button disabled={busy} onClick={() => choose(() => update({ read: !item.read }))}>

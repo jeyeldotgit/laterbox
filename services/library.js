@@ -1,3 +1,4 @@
+import { resolveSuggestion } from './ai-suggestions'
 import { supabase } from './supabase'
 import { readAsset, writeAsset, removeAsset } from './attachments'
 
@@ -154,6 +155,7 @@ export async function retryCleanup(owner, links) {
 }
 
 export async function persist(owner, table, operation, item, patch, attachment) {
+  if (operation === 'suggestion') return resolveSuggestion(owner, table, item, patch)
   const asset = attachment && crypto.randomUUID()
   if (attachment) {
     if (operation === 'add') item = { ...item, asset }

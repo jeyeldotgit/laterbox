@@ -1,0 +1,28 @@
+.ai-suggestions {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid currentColor;
+  font-size: 14px;
+}
+.ai-suggestions > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ai-suggestions span {
+  flex: 1 1 8rem;
+  overflow-wrap: anywhere;
+}
+.ai-suggestions button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid currentColor;
+}
+.ai-suggestions button:first-of-type {
+  background: #cff45e;
+  color: #171412;
+}

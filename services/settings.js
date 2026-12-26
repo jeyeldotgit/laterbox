@@ -9,10 +9,12 @@ export const defaults = {
   library_view: 'grid',
   sort_order: 'Newest first',
   auto_read: false,
+  ai_processing: false,
   default_collection_id: null,
 }
 
 export async function saveSettings(user, patch, topics, createGroups = false) {
+  if (!user && 'ai_processing' in patch) throw new Error('AI processing requires an account.')
   if (user) {
     const request = topics
       ? supabase.rpc('save_profile', {
