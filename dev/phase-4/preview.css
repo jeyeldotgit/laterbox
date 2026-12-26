@@ -1,0 +1,42 @@
+.preview {
+  max-width: 1100px;
+  margin: auto;
+  padding: clamp(18px, 4vw, 56px);
+  overflow-wrap: anywhere;
+}
+.preview h1 { font-size: clamp(32px, 5vw, 52px); margin: 12px 0 24px }
+.preview h2 { font-size: 28px; text-align: left; margin: 0 0 14px }
+.preview h3 { font-size: 22px; margin: 0 0 12px }
+.preview section + section { border-top: 1px solid #17141230; margin-top: 20px; padding-top: 20px }
+.preview .columns { display: grid; grid-template-columns: 2fr 3fr; gap: 20px; align-items: start }
+.preview .sheet {
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 2px solid;
+  border-radius: 22px;
+  background: #fffdfa;
+  box-shadow: 3px 4px var(--ink);
+}
+.preview .line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
+.preview .line + .line { margin-top: 10px }
+.preview .line strong { margin-right: auto }
+.preview button, .preview select {
+  border-radius: 12px;
+  border: 1.5px solid var(--ink);
+  padding: 6px 12px;
+  max-width: 100%;
+  background: white;
+}
+.preview select { width: 100%; margin: 8px 0 12px; white-space: normal }
+.preview button[aria-pressed=true], .preview .confirm { background: #cff45e; color: var(--ink) }
+.preview .result { width: 100%; text-align: left; padding: 12px; margin: 4px 0 }
+.preview .result[aria-pressed=true] { background: #e4e9ff }
+.preview .result span { display: block; font-size: 14px; font-weight: 450; margin-top: 4px }
+.preview .source { width: 100%; max-height: 270px; object-fit: contain; margin: 10px 0 }
+.preview textarea { width: 100%; border: 1px solid; border-radius: 12px; padding: 12px; background: white }
+.preview small { font-size: 14px; color: #584f48 }
+.preview .citation { border: none; color: var(--blue); text-decoration: underline; padding: 0 4px }
+@media (max-width: 720px) {
+  .preview .columns { grid-template-columns: 1fr }
+}
+.preview div + section { border-top: 1px solid #17141230; margin-top: 20px; padding-top: 20px }
