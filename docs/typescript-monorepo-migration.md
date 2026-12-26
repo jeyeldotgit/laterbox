@@ -41,6 +41,13 @@ Use one root npm lockfile for `apps/*` and `packages/*`. Leave Supabase migratio
 
 Vite serves the web `public/` files at the origin root. Preserve `/manifest.webmanifest`, `/share-worker.js`, the icon URLs, and `/capture` for installed PWA shares. Keep the extension source and build under the web workspace. It currently generates `extension/unpacked/` and `extension/laterbox.zip`; the app imports the zip as a Vite asset and the browser downloads it as `laterbox.zip`. Preserve that download and the `/capture?extension` handoff after relocation.
 
+### Foundation checkpoint
+
+- B1/B2 record and validate existing wire shapes in [`packages/contracts`](../packages/contracts/wire-inventory.md). The first local runtime workspaces build from the updated root lockfile.
+- The [API](monorepo-api-inventory.md) and [worker](monorepo-worker-inventory.md) handoffs cover C1/D1. C2 exposes the Fastify factory and `/health`. D2 exposes the typed queue and provider boundary. C3/C4 and D3/D4 wire the business routes and live worker process.
+- The [web inventory](monorepo-web-inventory.md) covers E1. E2 moves the app, PWA assets, and extension into `apps/web`. Root Vite still writes `dist/` for the current deployment, and the root extension build mirrors the workspace outputs for existing installs. Root server utilities and the legacy worker remain available during the cutover.
+- The [deployment inventory](monorepo-deployment-inventory.md) covers F1. The current root Vercel handlers and the legacy worker start command are the active API and worker entry points until their workspace replacements pass.
+
 ## Parallel assignments
 
 **After A1, start A2, B1, C1, D1, E1, F1, and G1 in parallel.** API and worker can develop against fixtures while web relocation and deployment work proceed. Task IDs in the last column are merge prerequisites.
