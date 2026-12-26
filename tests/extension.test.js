@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
-const worker = readFileSync(new URL('../extension/worker.js', import.meta.url), 'utf8').replace(
+const worker = readFileSync(new URL('../apps/web/extension/worker.js', import.meta.url), 'utf8').replace(
   "import { origin, pattern } from './config.js'",
   '',
 )

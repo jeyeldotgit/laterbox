@@ -38,7 +38,7 @@ test('keyboard shortcuts only run on deliberate presses outside editors', () => 
 })
 
 test('installed shortcuts use the session-aware launch route and keep sharing separate', () => {
-  const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url)))
+  const manifest = JSON.parse(readFileSync(new URL('../apps/web/public/manifest.webmanifest', import.meta.url)))
   assert.deepEqual(manifest.shortcuts.map((entry) => entry.url), [
     '/extension?quick=capture',
     '/extension?quick=daily',

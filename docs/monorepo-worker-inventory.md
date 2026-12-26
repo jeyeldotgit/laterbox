@@ -1,0 +1,37 @@
+# D1 · Worker runtime inventory
+
+This is the handoff for the worker workspace ([#17](https://github.com/jeyeldotgit/laterbox/issues/17)). The target package is `@laterbox/worker` with a compiled entry at `apps/worker/dist/index.js`. Keep the current `worker/` entry usable during the migration.
+
+## Module ownership
+
+| Current files and exports | Destination |
+| --- | --- |
+| `worker/index.js`, `server/ai-worker.js` (`createWorkerClient`, `runNextJob`) | Worker entry, trusted Supabase client, queue loop, dispatch, deadline and lease handling. Declare `@supabase/supabase-js` as a direct worker dependency. It currently resolves from the root install. |
+| `server/ai-media.js` (`mediaHandlers`), `server/ai-suggestions.js` (`createSuggestionHandler`, `validateSuggestions`), `server/ai-search.js` (`embeddingHandler`) | Worker job handlers and their private reads. Keep suggestion allowlist checking beside its handler. |
+| `worker/provider.js`, `worker/models.js` | Worker inference provider and explicit model preparation command. Keep provider initialization out of modules imported by API, web or package tests. |
+| `worker/query.js` (`embeddingEndpoint`) | Worker HTTP endpoint. Replace its import of `readBody` from `server/search-api.js` with a worker-owned bounded JSON reader so it can run without the API. |
+| `server/ai-search.js` (`searchLibrary`), `server/ai-answers.js`, `server/search-api.js` (`queryProvider`) | API retrieval and session-scoped reads. Keep the embedding HTTP client in the API. The query service receives only the query string and the shared service credential. |
+| `utils/items.js` (`searchFields`), `server/ai-search.js` (`buildPassages`) | `@laterbox/library`. Preserve field order and character handling, including the overlapping excerpts used for indexing. |
+| Query request and embedding response, claimed job, operation, and save reference shapes | `@laterbox/contracts`, shared by the API and worker as needed. Agree with B on the 384-component finite, nonzero vector check now used by indexing and retrieval. Injected provider and Supabase client interfaces stay in their consuming apps. |
+| `worker/verify.js` and `tests/fixtures/phase4-http.js` | Cross-app release verification. The current script imports API handlers, worker handlers, web library helpers and root test fixtures. G2 should point it at workspace exports. Worker package tests can use worker-only fixtures and export seams. |
+
+## Runtime and deployment inputs
+
+- The worker runs as a long-lived Node process. The existing setup documents Node 22.13 or newer. It provides `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_EMBED_SECRET`, and optional `HOST` and `PORT` through the worker process environment. The listener defaults to `127.0.0.1:8787`. The API gets the same embedding secret and a URL; the service-role key belongs to the worker alone.
+- Production dependencies include `@huggingface/transformers` for MiniLM and Whisper, `sharp` for image decoding and normalization, and `tesseract.js` for OCR. Model preparation uses `@tesseract.js-data/eng`, `@tesseract.js-data/tgl`, and `curl`. Audio decoding invokes `ffmpeg` from `PATH`, and startup verifies that FFmpeg is installed before claiming jobs.
+- `worker/models.js` prepares English and Tagalog OCR data, quantized `Xenova/whisper-tiny.en`, and quantized `Xenova/all-MiniLM-L6-v2`. It downloads assets during setup. The runtime config disables remote model loading. Use one workspace-relative `models/` directory for setup, startup preflight, and inference. Most current paths are derived from `import.meta.url`, so a verbatim move into `dist/` would point them at the wrong directory.
+- The worker needs the job queue, private storage, and completion RPCs on the same Supabase project as the API. Keep `supabase/migrations/` at the root. Hosted parity assumes the staged database includes migrations through 016. The worker's write RPCs and service-role client stay in the trusted process.
+
+## Porting seams
+
+**D2 · Queue and entry point.** Keep `src/index.ts` responsible for parsing environment, checking model files and FFmpeg, composing the worker, and binding the listener. Importing queue and handler modules should have no startup effects. Give the queue loop injectable `runNextJob` and sleep functions and type the provider boundary so tests can use a fake client and handlers without model downloads or a port. `runNextJob` claims at most one job, checks the active lease before dispatch, and selects `finish_ai_job`, `finish_embed_job`, or `finish_ai_suggestions` for results. The final write is lease-checked in SQL. Keep the 60-second per-job deadline, five seconds between empty polls, and ten seconds after queue errors. A 4xx provider error is permanent except for 408 and 429; other failures are retried under the SQL attempt limit. An expired or superseded lease cannot write results. Keep the 2-minute lease, 3 attempts and 100 daily attempts per account in SQL.
+
+**D3 · Job handlers.** Media handlers use the original private object under `inbox-images/<owner>/<asset>/original`, validate type and size, and recheck the lease after download. Embedding jobs read the current active save and, for media, its extraction or correction; each batch checks the lease and abort signal. Suggestion jobs fetch lease-scoped options and recheck the lease before inference. Preserve the existing media limits, output filtering, passage ordering, and atomic completion RPCs when splitting the modules.
+
+**D4 · Listener and shutdown.** Keep `POST /embed` with the shared bearer token and the current status behavior. A successful response is an array of vectors; failures have an empty body, with JSON content type and `Cache-Control: no-store`. Keep 404 for the wrong method or target, 401 for invalid authentication, 429 at four active requests, 400 for an invalid query string, and 503 for unreadable JSON or a provider failure. The existing streamed parser limits decoded JSON to 8,192 characters, the query limit is 512 characters, and the provider receives an 8-second abort signal. Test the request handler with an injected provider separately from binding. Keep the listening server handle and active queue iteration so signal handling can stop new HTTP intake and job claims, interrupt idle polling, and await in-flight work within the host shutdown window. If a deadline expires, let unfinished leases expire and be reclaimed by SQL. A stop signal while idle must prevent another claim; a race with an already issued claim remains in-flight work.
+
+## Verification to carry forward
+
+- Run `node --test tests/ai-worker.test.js tests/ai-media.test.js tests/ai-search.test.js tests/ai-suggestions.test.js tests/search-api.test.js` on the legacy paths during the port. These cover queue behavior, media bounds, stale indexing jobs, suggestions and the embedding endpoint. Migrate the imports to the owning workspaces when their replacements exist.
+- D5 should exercise an expired lease, duplicate delivery, revocation during a job, and fake-provider shutdown with a pending claim or active request. Use fixed fixtures or an injected wait function for lifecycle checks.
+- For local inference parity, prepare the workspace model directory and run the existing real OCR, speech and HTTP embedding verification with synthetic saves and the fixtures in `tests/fixtures/ai/`. Confirm the compiled worker resolves that directory without loading runtime modules from the web or API workspace.
