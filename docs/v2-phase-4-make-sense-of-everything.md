@@ -121,7 +121,7 @@ Wave 2 uses Supabase Postgres with pgvector, a private job queue, a same-origin 
 
 Run `node --test tests/*.test.js` to exercise the contracts, privacy checks, queue and keyword regressions. The database tests use PGlite with simulated Supabase roles, auth and storage tables. They apply the SQL migrations without connecting to a hosted project.
 
-Run `npm run dev` and open `/dev/phase-4/` for the [interactive prototype](../dev/phase-4/Preview.jsx). It uses synthetic saves. Corrections and suggestion decisions reset on reload. Search results, related saves and answers are examples. D3, G2 and H2 cover this prototype. Use My Box in the signed-in app for the integrated features.
+Run `npm run dev` and open `/dev/phase-4/` for the [interactive prototype](../apps/web/dev/phase-4/Preview.jsx). It uses synthetic saves. Corrections and suggestion decisions reset on reload. Search results, related saves and answers are examples. D3, G2 and H2 cover this prototype. Use My Box in the signed-in app for the integrated features.
 
 ### Processing boundaries
 

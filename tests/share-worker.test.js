@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 const origin = 'https://laterbox.example'
-const worker = readFileSync(new URL('../public/share-worker.js', import.meta.url), 'utf8')
+const worker = readFileSync(new URL('../apps/web/public/share-worker.js', import.meta.url), 'utf8')
 
 async function deliver(form, path = '/capture') {
   const events = {}
