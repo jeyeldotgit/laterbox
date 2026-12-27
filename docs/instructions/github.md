@@ -27,4 +27,5 @@ Start scoped work on a new branch from `main` unless the task specifies another 
 
 - When the task includes publishing, open a draft PR targeting `main` by default. State the change, relevant issues, verification evidence, and any remaining work or dependencies reviewers need to know about.
 - Use `Refs #12` for partial work or an umbrella issue that stays open. Use `Closes #12` in the description when the PR fulfills the issue and is ready to close it on merge into the default branch. [GitHub issue linking](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)
-- Check the issue's merge prerequisites and the PR's verification before marking it ready. Record any hosted checks still pending in the PR.
+- After committing and pushing, review the exact pushed PR head before merging. Check the diff against the issue deliverables, review feedback, and the latest GitHub checks. Record failing checks, blockers, and any hosted verification still pending in the PR. Recheck the head after follow-up pushes.
+- Mark the PR ready after review. Merge only when GitHub reports it is mergeable, required checks and approvals have passed, review blockers are resolved, and the issue prerequisites are met. Verify that the merge succeeded and the delivered issues closed before starting dependent tasks.
