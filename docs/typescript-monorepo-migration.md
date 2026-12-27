@@ -21,7 +21,7 @@ Keep the existing browser paths `/api/preview`, `/api/search`, and `/api/ask`. V
 | --- | --- | --- |
 | `apps/web` | `@laterbox/web` | `index.html` and `main.jsx` move together. Vite writes `apps/web/dist`. E4 types the browser entry point. |
 | `apps/api` | `@laterbox/api` | `src/app.ts` exports the Fastify factory and `src/server.ts` starts the standalone process. Node runs `dist/server.js`. The Vercel handlers in root `api/` use the factory. |
-| `apps/worker` | `@laterbox/worker` | `src/index.ts` starts the queue and embedding listener. Node runs `dist/index.js`. Model files live under `apps/worker/models/` for both source tooling and the compiled process. |
+| `apps/worker` | `@laterbox/worker` | `src/main.ts` starts the queue and embedding listener using the factory in `src/index.ts`. Node runs `dist/main.js`. Model files live under `apps/worker/models/` for both source tooling and the compiled process. |
 | `packages/contracts` | `@laterbox/contracts` | `src/index.ts` exports boundary types and schemas. The package exposes built JavaScript and declarations from `dist/`. |
 | `packages/library` | `@laterbox/library` | `src/index.ts` exports browser-safe library functions. The package exposes built JavaScript and declarations from `dist/`. |
 
@@ -47,6 +47,10 @@ Vite serves the web `public/` files at the origin root. Preserve `/manifest.webm
 - The [API](monorepo-api-inventory.md) and [worker](monorepo-worker-inventory.md) handoffs cover C1/D1. C2 exposes the Fastify factory and `/health`. D2 exposes the typed queue and provider boundary. C3/C4 and D3/D4 wire the business routes and live worker process.
 - The [web inventory](monorepo-web-inventory.md) covers E1. E2 moves the app, PWA assets, and extension into `apps/web`. Root Vite still writes `dist/` for the current deployment, and the root extension build mirrors the workspace outputs for existing installs. Root server utilities and the legacy worker remain available during the cutover.
 - The [deployment inventory](monorepo-deployment-inventory.md) covers F1. The current root Vercel handlers and the legacy worker start command are the active API and worker entry points until their workspace replacements pass.
+
+### Local web and API
+
+Run `npm run dev:api` in one terminal and `npm run dev` in another. Vite forwards the three existing `/api/` paths to `http://127.0.0.1:8788`. Set `LATERBOX_API_ORIGIN` in the root environment to use another Fastify endpoint. Use the same API process with `npm run preview` after building the web app. The browser reads relative URLs in both modes. Device-only search continues to use the local library if the API is unavailable.
 
 ## Parallel assignments
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { askMyBox } from '../../services/ai-search'
+import { askMyBox } from '../../services/api'
 import { answerIsCurrent, resolveHit } from '../../utils/ai/sources'
 import CardReader from './CardReader'
 import Icon from '../Icon'
