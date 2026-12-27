@@ -1,5 +1,7 @@
 import Fastify, { type FastifyPluginAsync } from 'fastify'
 import { readApiConfig, type ApiConfig } from './config.js'
+import type { PreviewTransport } from './metadata.js'
+import { previewRoute } from './preview-route.js'
 
 export { readApiConfig, type ApiConfig } from './config.js'
 
@@ -17,9 +19,10 @@ export interface ApiAppOptions {
   config?: ApiConfig
   logger?: boolean
   routes?: FastifyPluginAsync<ApiRouteOptions>
+  previewTransport?: PreviewTransport
 }
 
-export function createApiApp({ config = readApiConfig({}), logger = false, routes }: ApiAppOptions = {}) {
+export function createApiApp({ config = readApiConfig({}), logger = false, routes, previewTransport }: ApiAppOptions = {}) {
   const app = Fastify({ bodyLimit: apiBodyLimits.preview, logger })
 
   app.get('/health', async (_request, reply) => {
@@ -27,6 +30,7 @@ export function createApiApp({ config = readApiConfig({}), logger = false, route
     return { status: 'ok' }
   })
 
+  app.register(previewRoute, { characterLimit: apiBodyLimits.preview, transport: previewTransport })
   if (routes) app.register(routes, { config })
   return app
 }
