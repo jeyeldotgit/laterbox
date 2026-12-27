@@ -25,9 +25,16 @@ interface Passage {
 
 type WriteOutcome = 'succeeded' | 'failed' | 'retry'
 export type QueueOutcome = WriteOutcome | 'idle' | 'discarded'
-type HandlerResult = MediaResult | { passages: Passage[] } | { suggestions: SuggestionChoice[] }
-type JobHandler = (job: LeasedJob, signal: AbortSignal) => Promise<HandlerResult>
-export type JobHandlers = Partial<Record<JobOperation, JobHandler>>
+interface HandlerResults {
+  ocr: MediaResult
+  transcribe: MediaResult
+  embed: { passages: Passage[] }
+  suggest: { suggestions: SuggestionChoice[] }
+}
+
+type JobHandler<Operation extends JobOperation = JobOperation> =
+  (job: LeasedJob, signal: AbortSignal) => Promise<HandlerResults[Operation]>
+export type JobHandlers = { [Operation in JobOperation]?: JobHandler<Operation> }
 
 type JobCompletion =
   | { writer: 'finish_ai_job'; params: { outcome: WriteOutcome; result_text: string | null } }
@@ -90,11 +97,15 @@ async function execute(handler: JobHandler, job: LeasedJob, timeoutMs: number, s
     })
     const result = await Promise.race([handler(job, signal), deadline])
     if (!result || typeof result !== 'object') return mediaCompletion('failed')
-    if (job.operation === 'embed' && 'passages' in result && Array.isArray(result.passages)) {
-      return { writer: 'finish_embed_job', params: { passages: result.passages } }
+    if (job.operation === 'embed') {
+      return 'passages' in result && Array.isArray(result.passages)
+        ? { writer: 'finish_embed_job', params: { passages: result.passages } }
+        : mediaCompletion('failed')
     }
-    if (job.operation === 'suggest' && 'suggestions' in result && Array.isArray(result.suggestions)) {
-      return { writer: 'finish_ai_suggestions', params: { choices: result.suggestions } }
+    if (job.operation === 'suggest') {
+      return 'suggestions' in result && Array.isArray(result.suggestions)
+        ? { writer: 'finish_ai_suggestions', params: { choices: result.suggestions } }
+        : mediaCompletion('failed')
     }
     return 'text' in result && typeof result.text === 'string'
       ? mediaCompletion('succeeded', result.text)

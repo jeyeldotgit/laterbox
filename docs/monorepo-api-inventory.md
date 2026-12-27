@@ -2,7 +2,7 @@
 
 [C1 · Issue #16](https://github.com/jeyeldotgit/laterbox/issues/16) · [Migration plan](typescript-monorepo-migration.md)
 
-The Vite dev and preview servers originally mounted the same Node handlers as the three root Vercel entry points. Keep the browser URLs and JSON envelopes when the handlers move into `@laterbox/api`. The browser callers send relative `POST` requests with JSON bodies. [Legacy Vite mounts](../vite.config.js) · [Browser query client](../apps/web/services/ai-search.js) · [Browser preview client](../apps/web/hooks/usePreview.js)
+The Vite dev and preview servers originally mounted the same Node handlers as the three root Vercel entry points. Vite now proxies local requests to Fastify. The browser callers send relative `POST` requests with JSON bodies. [Vite proxy](../apps/web/vite.config.js) · [Browser API client](../apps/web/services/api.ts)
 
 ## Current route behavior
 
@@ -16,7 +16,7 @@ Every response from these handlers has `Content-Type: application/json` and `Cac
 
 The query filter values are `All`, `link`, `note`, `image`, `voice`, `pdf`, `checklist`, `Read`, and `Unread`. The common query handler uses a string `owner` and safe-integer `consentVersion`. It checks the method and bearer syntax before reading the body, then validates the common fields. It connects to Supabase with the caller's bearer header and checks account and consent before retrieval. The consent helper checks again before returning. `ai_sources_current` rechecks the owner, consent version, and nonempty result references just before the response. Keep IDs and revisions intact in result and citation references. The `401` response is a header syntax check. The consent helper maps an RPC error response to `403`. Errors thrown by the scope check, retrieval, or final source check follow the `503` dependency path. [Query handlers](../server/search-api.js) · [Search validation](../server/ai-search.js) · [Answer validation](../server/ai-answers.js) · [Consent guard](../utils/ai/privacy.js) · [Final source check](../supabase/migrations/016_ai_sources_current.sql)
 
-Search and Ask My Box use an eight-second abort signal for the query operation. Only the short query and server authentication reach the worker `/embed` endpoint. The API uses the worker URL from server configuration, expects HTTPS off loopback, rejects redirects, and converts worker errors to the search or ask failure envelope. The browser allows up to 15 seconds and treats `409` as a source change. [Worker client](../server/search-api.js) · [Browser timeout](../apps/web/services/ai-search.js)
+Search and Ask My Box use an eight-second abort signal for the query operation. Only the short query and server authentication reach the worker `/embed` endpoint. The API uses the worker URL from server configuration, expects HTTPS off loopback, rejects redirects, and converts worker errors to the search or ask failure envelope. The browser allows up to 15 seconds and treats `409` as a source change. [Worker client](../apps/api/src/query.ts) · [Browser timeout](../apps/web/services/api.ts)
 
 ### Preview fetch protections
 

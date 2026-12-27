@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { semanticSearch } from '../services/ai-search.js'
+import { semanticSearch } from '../services/api'
 
 // Never delay keyword search or resend the same query on a library refresh.
 export function useSemanticSearch(owner, consentVersion, query, view, collectionId, filter) {

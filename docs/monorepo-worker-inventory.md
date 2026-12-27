@@ -1,6 +1,6 @@
 # D1 · Worker runtime inventory
 
-This is the handoff for the worker workspace ([#17](https://github.com/jeyeldotgit/laterbox/issues/17)). The target package is `@laterbox/worker` with a compiled entry at `apps/worker/dist/index.js`. Keep the current `worker/` entry usable during the migration.
+This is the handoff for the worker workspace ([#17](https://github.com/jeyeldotgit/laterbox/issues/17)). The target package is `@laterbox/worker` with a compiled entry at `apps/worker/dist/main.js` and an injectable factory at `apps/worker/dist/index.js`. Keep the current `worker/` entry usable during the migration.
 
 ## Module ownership
 
@@ -24,7 +24,7 @@ This is the handoff for the worker workspace ([#17](https://github.com/jeyeldotg
 
 ## Porting seams
 
-**D2 · Queue and entry point.** Keep `src/index.ts` responsible for parsing environment, checking model files and FFmpeg, composing the worker, and binding the listener. Importing queue and handler modules should have no startup effects. Give the queue loop injectable `runNextJob` and sleep functions and type the provider boundary so tests can use a fake client and handlers without model downloads or a port. `runNextJob` claims at most one job, checks the active lease before dispatch, and selects `finish_ai_job`, `finish_embed_job`, or `finish_ai_suggestions` for results. The final write is lease-checked in SQL. Keep the 60-second per-job deadline, five seconds between empty polls, and ten seconds after queue errors. A 4xx provider error is permanent except for 408 and 429; other failures are retried under the SQL attempt limit. An expired or superseded lease cannot write results. Keep the 2-minute lease, 3 attempts and 100 daily attempts per account in SQL.
+**D2 · Queue and entry point.** The factory in `src/index.ts` parses environment and composes the queue and listener. The executable in `src/main.ts` checks model files and FFmpeg and supplies the real provider and job handlers. Importing queue and handler modules has no startup effects. The queue and provider boundaries allow tests to use a fake client and handlers without model downloads or a port. `runNextJob` claims at most one job, checks the active lease before dispatch, and selects `finish_ai_job`, `finish_embed_job`, or `finish_ai_suggestions` for results. The final write is lease-checked in SQL. Keep the 60-second per-job deadline, five seconds between empty polls, and ten seconds after queue errors. A 4xx provider error is permanent except for 408 and 429; other failures are retried under the SQL attempt limit. An expired or superseded lease cannot write results. Keep the 2-minute lease, 3 attempts and 100 daily attempts per account in SQL.
 
 **D3 · Job handlers.** Media handlers use the original private object under `inbox-images/<owner>/<asset>/original`, validate type and size, and recheck the lease after download. Embedding jobs read the current active save and, for media, its extraction or correction; each batch checks the lease and abort signal. Suggestion jobs fetch lease-scoped options and recheck the lease before inference. Preserve the existing media limits, output filtering, passage ordering, and atomic completion RPCs when splitting the modules.
 
