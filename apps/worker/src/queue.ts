@@ -73,17 +73,22 @@ function mediaCompletion(outcome: WriteOutcome, resultText: string | null = null
   return { writer: 'finish_ai_job', params: { outcome, result_text: resultText } }
 }
 
-async function execute(handler: JobHandler, job: LeasedJob, timeoutMs: number): Promise<JobCompletion> {
+async function execute(handler: JobHandler, job: LeasedJob, timeoutMs: number, shutdown?: AbortSignal): Promise<JobCompletion> {
   const controller = new AbortController()
+  const signal = shutdown ? AbortSignal.any([controller.signal, shutdown]) : controller.signal
   let timer: ReturnType<typeof setTimeout> | undefined
+  let rejectShutdown: (() => void) | undefined
   try {
+    signal.throwIfAborted()
     const deadline = new Promise<never>((_, reject) => {
+      rejectShutdown = () => reject(shutdown?.reason)
+      shutdown?.addEventListener('abort', rejectShutdown, { once: true })
       timer = setTimeout(() => {
         controller.abort()
         reject(new Error('Provider timeout'))
       }, timeoutMs)
     })
-    const result = await Promise.race([handler(job, controller.signal), deadline])
+    const result = await Promise.race([handler(job, signal), deadline])
     if (!result || typeof result !== 'object') return mediaCompletion('failed')
     if (job.operation === 'embed' && 'passages' in result && Array.isArray(result.passages)) {
       return { writer: 'finish_embed_job', params: { passages: result.passages } }
@@ -100,12 +105,15 @@ async function execute(handler: JobHandler, job: LeasedJob, timeoutMs: number): 
     return mediaCompletion(permanent ? 'failed' : 'retry')
   } finally {
     clearTimeout(timer)
+    if (rejectShutdown) shutdown?.removeEventListener('abort', rejectShutdown)
   }
 }
 
-export async function runNextJob(client: QueueClient, handlers: JobHandlers, timeoutMs = 60000): Promise<QueueOutcome> {
+export async function runNextJob(
+  client: QueueClient, handlers: JobHandlers, timeoutMs = 60000, shutdown?: AbortSignal,
+): Promise<QueueOutcome> {
   const operations = jobOperations.filter(operation => typeof handlers[operation] === 'function')
-  if (operations.length === 0) return 'idle'
+  if (operations.length === 0 || shutdown?.aborted) return 'idle'
 
   const job = await rpc(client, 'claim_ai_job', { operations })
   if (job === null) return 'idle'
@@ -114,8 +122,9 @@ export async function runNextJob(client: QueueClient, handlers: JobHandlers, tim
   if (typeof handler !== 'function') throw new Error('The queue returned an operation unavailable in this worker.')
 
   const lease = { job_id: job.id, token: job.lease }
-  if (!await rpc(client, 'ai_job_current', lease)) return 'discarded'
-  const result = await execute(handler, job, timeoutMs)
+  if (shutdown?.aborted || !await rpc(client, 'ai_job_current', lease)) return 'discarded'
+  const result = await execute(handler, job, timeoutMs, shutdown)
+  if (shutdown?.aborted) return 'discarded'
   const accepted = await rpc(client, result.writer, { ...lease, ...result.params })
   if (!accepted) return 'discarded'
   return result.writer === 'finish_ai_job' ? result.params.outcome : 'succeeded'
