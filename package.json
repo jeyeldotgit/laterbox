@@ -4,17 +4,24 @@
   "type": "module",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "worker"
   ],
   "scripts": {
     "dev": "vite",
+    "dev:api": "npm run build:packages && npm run build -w @laterbox/api && npm run start -w @laterbox/api",
+    "dev:worker": "npm run start -w laterbox-worker",
     "build": "vite build",
     "preview": "vite preview",
     "build:extension": "node extension/build.js",
     "predev": "npm run build:extension",
-    "prebuild": "npm run build:extension",
-    "test": "node --test --test-concurrency=2 tests/*.test.js",
-    "verify:phase4": "npm test && tsc --noEmit && npm run build && npm --prefix worker run verify -- --http"
+    "build:packages": "npm run build -w packages",
+    "build:runtime": "npm run build -w @laterbox/api -w @laterbox/worker",
+    "prebuild": "npm run build:packages && npm run build:runtime && npm run build:extension",
+    "pretest": "npm run build:packages && npm run build:runtime",
+    "test": "node --test --test-concurrency=2 tests/*.test.js && npm run test --workspaces --if-present",
+    "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
+    "verify:phase4": "npm test && npm run typecheck && npm run build && npm run verify -w laterbox-worker -- --http"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

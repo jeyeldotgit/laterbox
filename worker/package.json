@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^3.8.1",
+    "@supabase/supabase-js": "^2.121.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/tgl": "1.0.0",
     "sharp": "0.34.5",
