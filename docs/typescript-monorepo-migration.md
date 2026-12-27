@@ -50,7 +50,7 @@ Vite serves the web `public/` files at the origin root. Preserve `/manifest.webm
 
 ### Local web and API
 
-Run `npm run dev:api` in one terminal and `npm run dev` in another. Vite forwards the three existing `/api/` paths to `http://127.0.0.1:8788`. Set `LATERBOX_API_ORIGIN` in the root environment to use another Fastify endpoint. Use the same API process with `npm run preview` after building the web app. The browser reads relative URLs in both modes. Device-only search continues to use the local library if the API is unavailable.
+Run `npm run dev:api` in one terminal and `npm run dev` in another. Both use the root Vite env files in development mode, including `.env.local` and `.env.development.local`. Vite forwards the three existing `/api/` paths to `http://127.0.0.1:8788`. Set `LATERBOX_API_ORIGIN` in the root environment to use another Fastify endpoint. After building the web app, run `npm run dev:api -- --mode production` with `npm run preview` to use the production-mode env files. Pass the same `--mode` to both commands when using a custom mode. The browser reads relative URLs in both modes. Device-only search continues to use the local library if the API is unavailable.
 
 ## Parallel assignments
 

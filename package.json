@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "dev:api": "npm run build:packages && npm run build -w @laterbox/api && npm run start -w @laterbox/api",
+    "dev:api": "npm run build:packages && npm run build -w @laterbox/api && node scripts/dev-api.js",
     "dev:worker": "npm run start -w laterbox-worker",
     "build": "vite build",
     "preview": "vite preview",
