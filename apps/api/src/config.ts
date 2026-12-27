@@ -17,6 +17,14 @@ function parseHttpUrl(name: string, value: string | undefined): URL | undefined 
   return url
 }
 
+export function parseEmbedUrl(value: string | undefined): URL | undefined {
+  const url = parseHttpUrl('AI_EMBED_URL', value)
+  if (url && url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+    throw new Error('AI_EMBED_URL must use HTTPS outside loopback')
+  }
+  return url
+}
+
 export function readApiConfig(env: NodeJS.ProcessEnv): ApiConfig {
   const portText = env.PORT?.trim() || '8788'
   const port = Number(portText)
@@ -25,10 +33,7 @@ export function readApiConfig(env: NodeJS.ProcessEnv): ApiConfig {
   }
 
   const supabaseUrl = parseHttpUrl('VITE_SUPABASE_URL', env.VITE_SUPABASE_URL)
-  const embedUrl = parseHttpUrl('AI_EMBED_URL', env.AI_EMBED_URL)
-  if (embedUrl && embedUrl.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(embedUrl.hostname)) {
-    throw new Error('AI_EMBED_URL must use HTTPS outside loopback')
-  }
+  const embedUrl = parseEmbedUrl(env.AI_EMBED_URL)
 
   return {
     host: env.HOST?.trim() || '127.0.0.1',

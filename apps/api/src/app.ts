@@ -2,6 +2,8 @@ import Fastify, { type FastifyPluginAsync } from 'fastify'
 import { readApiConfig, type ApiConfig } from './config.js'
 import type { PreviewTransport } from './metadata.js'
 import { previewRoute } from './preview-route.js'
+import { queryRoute } from './query-route.js'
+import type { QueryDependencies } from './query.js'
 
 export { readApiConfig, type ApiConfig } from './config.js'
 
@@ -20,9 +22,10 @@ export interface ApiAppOptions {
   logger?: boolean
   routes?: FastifyPluginAsync<ApiRouteOptions>
   previewTransport?: PreviewTransport
+  query?: QueryDependencies
 }
 
-export function createApiApp({ config = readApiConfig({}), logger = false, routes, previewTransport }: ApiAppOptions = {}) {
+export function createApiApp({ config = readApiConfig({}), logger = false, routes, previewTransport, query }: ApiAppOptions = {}) {
   const app = Fastify({ bodyLimit: apiBodyLimits.preview, logger })
 
   app.get('/health', async (_request, reply) => {
@@ -31,6 +34,8 @@ export function createApiApp({ config = readApiConfig({}), logger = false, route
   })
 
   app.register(previewRoute, { characterLimit: apiBodyLimits.preview, transport: previewTransport })
+  app.register(queryRoute, { ...query, config, route: 'search', characterLimit: apiBodyLimits.search })
+  app.register(queryRoute, { ...query, config, route: 'ask', characterLimit: apiBodyLimits.ask })
   if (routes) app.register(routes, { config })
   return app
 }
