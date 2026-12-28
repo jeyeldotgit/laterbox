@@ -6,32 +6,43 @@ import { createQueryEmbed } from '../dist/query.js'
 
 function openApi(t, options = {}) {
   const calls = []
+  const signals = []
   const scope = { owner_id: search.request.owner, consent_version: search.request.consentVersion }
   let scopeCalls = 0
-  const app = createApiApp({ query: {
+  let deleted = false
+  const app = createApiApp({ remoteSignal: options.remoteSignal, query: {
     connect(_config, authorization) {
       assert.equal(authorization, 'Bearer test-session')
       return {
         rpc(name, params) {
           calls.push([name, params])
-          if (name === 'ai_processing_scope') {
-            scopeCalls++
-            return { maybeSingle: async () => ({ data: options.denied || (options.withdrawn && scopeCalls > 1) ? null : scope }) }
-          }
-          if (name === 'ai_sources_current') return { data: !options.stale }
-          return { data: search.success.hits }
+          return { abortSignal(signal) {
+            signals.push(signal)
+            if (name === 'ai_processing_scope') {
+              scopeCalls++
+              return { maybeSingle: async () => options.invalidSession
+                ? { error: { code: 'PGRST301', message: 'Invalid session' }, data: null }
+                : { data: options.denied || (options.withdrawn && scopeCalls > 1) ? null : scope } }
+            }
+            if (name === 'ai_sources_current') return { data: !deleted }
+            if (name === 'ai_search' && options.stalledRpc) return options.stalledRpc(signal)
+            if (name === 'ai_search' && options.deleteDuringRequest) deleted = true
+            return { data: search.success.hits }
+          } }
         },
       }
     },
     async embed(query, signal) {
       calls.push(['embed', query])
+      signals.push(signal)
       assert.equal(signal.aborted, false)
       if (options.outage) throw new Error('Worker unavailable')
+      if (options.stalledEmbed) return options.stalledEmbed(signal)
       return embed.success[0]
     },
   } })
   t.after(() => app.close())
-  return { app, calls }
+  return { app, calls, signals }
 }
 
 function expectReply(response, status, body) {
@@ -90,9 +101,40 @@ test('denied consent precedes query validation and withdrawal or stale sources s
   }), 403, search.empty)
   assert.deepEqual(denied.calls.map(([name]) => name), ['ai_processing_scope'])
 
-  for (const [options, status] of [[{ withdrawn: true }, 403], [{ stale: true }, 409], [{ outage: true }, 503]]) {
+  for (const [options, status] of [[{ withdrawn: true }, 403], [{ deleteDuringRequest: true }, 409], [{ outage: true }, 503]]) {
     const { app } = openApi(t, options)
     expectReply(await app.inject({ method: 'POST', url: '/api/ask', payload: ask.request, headers: auth }), status, ask.failure)
+  }
+})
+
+test('a session rejected by Supabase stops before inference or source reads', async t => {
+  const { app, calls } = openApi(t, { invalidSession: true })
+  const response = await app.inject({ method: 'POST', url: '/api/search', payload: search.request, headers: auth })
+  expectReply(response, 403, search.empty)
+  assert.deepEqual(calls.map(([name]) => name), ['ai_processing_scope'])
+})
+
+test('worker and Supabase timeouts return 503 within the same remote deadline', async t => {
+  for (const [stage, path, payload, failure, expectedCalls] of [
+    ['stalledEmbed', 'search', search.request, search.empty, ['ai_processing_scope', 'embed']],
+    ['stalledRpc', 'ask', ask.request, ask.failure, ['ai_processing_scope', 'embed', 'ai_search']],
+  ]) {
+    const deadline = new AbortController()
+    const timeout = new DOMException('Timed out', 'TimeoutError')
+    const { app, calls, signals } = openApi(t, {
+      remoteSignal: () => deadline.signal,
+      [stage]: signal => new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          // PostgREST resolves to an error result for an aborted RPC. Fetch rejects on abort.
+          if (stage === 'stalledRpc') resolve({ data: null, error: signal.reason })
+          else reject(signal.reason)
+        }, { once: true })
+        queueMicrotask(() => deadline.abort(timeout))
+      }),
+    })
+    expectReply(await app.inject({ method: 'POST', url: `/api/${path}`, payload, headers: auth }), 503, failure)
+    assert.deepEqual(calls.map(([name]) => name), expectedCalls)
+    assert.ok(signals.every(signal => signal === deadline.signal))
   }
 })
 

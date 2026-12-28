@@ -10,6 +10,7 @@ interface QueryRouteOptions extends QueryDependencies {
   config: ApiConfig
   route: keyof typeof queryOperations
   characterLimit: number
+  remoteSignal: () => AbortSignal
 }
 
 function respond(reply: FastifyReply, status: number, body: object) {
@@ -18,7 +19,7 @@ function respond(reply: FastifyReply, status: number, body: object) {
 }
 
 export const queryRoute: FastifyPluginAsync<QueryRouteOptions> = async (app, {
-  config, route, characterLimit, connect = connectQuerySession, embed = createQueryEmbed(config),
+  config, route, characterLimit, remoteSignal, connect = connectQuerySession, embed = createQueryEmbed(config),
 }) => {
   const { failure, run } = queryOperations[route]
   // Preserve the legacy UTF-16 limit and accept JSON regardless of the declared media type.
@@ -46,11 +47,12 @@ export const queryRoute: FastifyPluginAsync<QueryRouteOptions> = async (app, {
     if (!scope.success) return respond(reply, 400, failure)
 
     try {
+      const signal = remoteSignal()
       const client = connect(config, request.headers.authorization ?? '')
-      if (!await hasProcessingConsent(client, scope.data)) return respond(reply, 403, failure)
-      const { hits, response } = await run(client, embed, scope.data, AbortSignal.timeout(8000))
-      if (!await hasProcessingConsent(client, scope.data)) return respond(reply, 403, failure)
-      if (!await sourcesAreCurrent(client, scope.data, hits)) return respond(reply, 409, failure)
+      if (!await hasProcessingConsent(client, scope.data, signal)) return respond(reply, 403, failure)
+      const { hits, response } = await run(client, embed, scope.data, signal)
+      if (!await hasProcessingConsent(client, scope.data, signal)) return respond(reply, 403, failure)
+      if (!await sourcesAreCurrent(client, scope.data, hits, signal)) return respond(reply, 409, failure)
       return respond(reply, 200, response)
     } catch (error) {
       return respond(reply, error instanceof InvalidQuery ? 400 : 503, failure)

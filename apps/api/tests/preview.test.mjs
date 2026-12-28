@@ -84,3 +84,28 @@ test('Fastify preview fails on rejected redirect, non-HTML, and transport timeou
   for (const _ of replyTypes) assertFailure(await app.inject({ method: 'POST', url: '/api/preview', payload: { url } }))
   assert.equal(calls, replyTypes.length)
 })
+
+test('Fastify preview expires while DNS resolution is pending', async t => {
+  const deadline = new AbortController()
+  let finishLookup
+  let requests = 0
+  const app = createApiApp({
+    remoteSignal: () => deadline.signal,
+    previewTransport: {
+      resolve() {
+        queueMicrotask(() => deadline.abort(new DOMException('Timed out', 'TimeoutError')))
+        return new Promise(resolve => { finishLookup = resolve })
+      },
+      async request() {
+        requests++
+        return mockPage(200, { 'content-type': 'text/html' })
+      },
+    },
+  })
+  t.after(() => app.close())
+
+  assertFailure(await app.inject({ method: 'POST', url: '/api/preview', payload: { url } }))
+  finishLookup(address)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(requests, 0)
+})

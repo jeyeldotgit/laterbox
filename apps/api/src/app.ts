@@ -23,9 +23,13 @@ export interface ApiAppOptions {
   routes?: FastifyPluginAsync<ApiRouteOptions>
   previewTransport?: PreviewTransport
   query?: QueryDependencies
+  remoteSignal?: () => AbortSignal
 }
 
-export function createApiApp({ config = readApiConfig({}), logger = false, routes, previewTransport, query }: ApiAppOptions = {}) {
+export function createApiApp({
+  config = readApiConfig({}), logger = false, routes, previewTransport, query,
+  remoteSignal = () => AbortSignal.timeout(8000),
+}: ApiAppOptions = {}) {
   const app = Fastify({ bodyLimit: apiBodyLimits.preview, logger })
 
   app.get('/health', async (_request, reply) => {
@@ -33,9 +37,9 @@ export function createApiApp({ config = readApiConfig({}), logger = false, route
     return { status: 'ok' }
   })
 
-  app.register(previewRoute, { characterLimit: apiBodyLimits.preview, transport: previewTransport })
-  app.register(queryRoute, { ...query, config, route: 'search', characterLimit: apiBodyLimits.search })
-  app.register(queryRoute, { ...query, config, route: 'ask', characterLimit: apiBodyLimits.ask })
+  app.register(previewRoute, { characterLimit: apiBodyLimits.preview, transport: previewTransport, remoteSignal })
+  app.register(queryRoute, { ...query, config, route: 'search', characterLimit: apiBodyLimits.search, remoteSignal })
+  app.register(queryRoute, { ...query, config, route: 'ask', characterLimit: apiBodyLimits.ask, remoteSignal })
   if (routes) app.register(routes, { config })
   return app
 }

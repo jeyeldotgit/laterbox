@@ -54,6 +54,21 @@ const nodeTransport: PreviewTransport = {
   },
 }
 
+async function resolveDestination(transport: PreviewTransport, host: string, signal: AbortSignal) {
+  signal.throwIfAborted()
+  let abort!: () => void
+  const aborted = new Promise<never>((_, reject) => {
+    abort = () => reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+  })
+  try {
+    // Node's DNS lookup has no cancellation API. Discard late results once the request expires.
+    return await Promise.race([Promise.resolve().then(() => transport.resolve(host)), aborted])
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
+
 export function extractMetadata(html: Buffer, url: URL): PreviewResponse {
   const $ = loadBuffer(html)
   const fields = new Map<string, string>()
@@ -84,7 +99,7 @@ export async function fetchPreview(
   let url = webUrl(value)
   for (let redirects = 0; url && redirects <= 5; redirects++) {
     signal.throwIfAborted()
-    const destination = await transport.resolve(hostname(url))
+    const destination = await resolveDestination(transport, hostname(url), signal)
     signal.throwIfAborted()
     if (!publicAddress(destination.address)) throw new Error('Private address')
     const page = await transport.request(url, destination, signal)
