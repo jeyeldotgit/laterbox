@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.web.json",
-  "include": ["App.tsx", "routes.tsx", "hooks/**/*.ts", "services/**/*.ts"]
+  "include": ["*.tsx", "*.d.ts", "dev/**/*.tsx", "hooks/**/*.ts", "services/**/*.ts"]
 }

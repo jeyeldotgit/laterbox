@@ -5,6 +5,7 @@ import { fetchPreview, type PreviewTransport } from './metadata.js'
 interface PreviewRouteOptions {
   characterLimit: number
   transport?: PreviewTransport
+  remoteSignal: () => AbortSignal
 }
 
 function previewReply(reply: FastifyReply, body: object) {
@@ -15,7 +16,7 @@ function rejectPreview(reply: FastifyReply) {
   return previewReply(reply.code(422), {})
 }
 
-export const previewRoute: FastifyPluginAsync<PreviewRouteOptions> = async (app, { characterLimit, transport }) => {
+export const previewRoute: FastifyPluginAsync<PreviewRouteOptions> = async (app, { characterLimit, transport, remoteSignal }) => {
   // A UTF-8 encoded code unit can take three bytes. Keep the legacy UTF-16
   // string limit without rejecting valid multibyte bodies at a smaller byte limit.
   const bodyLimit = characterLimit * 3
@@ -36,7 +37,7 @@ export const previewRoute: FastifyPluginAsync<PreviewRouteOptions> = async (app,
     }
     const parsed = previewRequestSchema.safeParse(request.body)
     if (!parsed.success) return rejectPreview(reply)
-    const metadata = await fetchPreview(parsed.data.url, transport)
+    const metadata = await fetchPreview(parsed.data.url, transport, remoteSignal())
     return previewReply(reply, metadata)
   })
 }

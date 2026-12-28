@@ -38,19 +38,24 @@ export function createQueryEmbed(config: ApiConfig, request = fetch): QueryEmbed
   }
 }
 
-export async function hasProcessingConsent(client: QueryClient, scope: QueryScope): Promise<boolean> {
+export async function hasProcessingConsent(client: QueryClient, scope: QueryScope, signal: AbortSignal): Promise<boolean> {
+  signal.throwIfAborted()
   if (!scope.owner) return false
-  const { data, error } = await client.rpc('ai_processing_scope', { source_table: null, save_id: null }).maybeSingle()
+  const { data, error } = await client.rpc('ai_processing_scope', { source_table: null, save_id: null })
+    .abortSignal(signal).maybeSingle()
+  signal.throwIfAborted()
   return !error && typeof data === 'object' && data !== null &&
     'owner_id' in data && data.owner_id === scope.owner &&
     'consent_version' in data && data.consent_version === scope.consentVersion
 }
 
-export async function sourcesAreCurrent(client: QueryClient, scope: QueryScope, hits: Hit[]): Promise<boolean> {
+export async function sourcesAreCurrent(client: QueryClient, scope: QueryScope, hits: Hit[], signal: AbortSignal): Promise<boolean> {
+  signal.throwIfAborted()
   if (!hits.length) return true
   const { data, error } = await client.rpc('ai_sources_current', {
     account: scope.owner, expected_version: scope.consentVersion, refs: hits.map(hit => hit.ref),
-  })
+  }).abortSignal(signal)
+  signal.throwIfAborted()
   if (error) throw error
   return data === true
 }
@@ -59,10 +64,12 @@ type SearchInput = Pick<SearchRequest, 'query' | 'view' | 'collectionId' | 'filt
 
 async function search(client: QueryClient, embed: QueryEmbed, input: SearchInput, signal: AbortSignal) {
   const vector = await embed(input.query.trim(), signal)
+  signal.throwIfAborted()
   const { data, error } = await client.rpc('ai_search', {
     query_embedding: vector, section: input.view,
     collection_key: input.view === 'collection' ? input.collectionId : null, item_filter: input.filter,
-  })
+  }).abortSignal(signal)
+  signal.throwIfAborted()
   if (error) throw error
   return searchResponseSchema.parse({ hits: data }).hits
 }
@@ -89,7 +96,8 @@ export const queryOperations = {
       if (!terms.length) return { hits: [], response: { answer: missing() } }
       const hits = await search(client, embed, { query: question, view: 'box', filter: 'All' }, signal)
       signal.throwIfAborted()
-      const { data, error } = await client.rpc('ai_answer_passages', { terms: terms.slice(0, 16) })
+      const { data, error } = await client.rpc('ai_answer_passages', { terms: terms.slice(0, 16) }).abortSignal(signal)
+      signal.throwIfAborted()
       if (error) throw error
       if (!Array.isArray(data)) throw new Error('Invalid answer passages')
       const answer = answerFromHits(question, [...data, ...hits])

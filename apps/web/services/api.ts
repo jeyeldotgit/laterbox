@@ -6,7 +6,7 @@ import {
   type PreviewRequest,
   type SearchRequest,
 } from '@laterbox/contracts'
-import { supabase } from './supabase.js'
+import { supabase } from './supabase'
 
 type RequestBody = AskRequest | SearchRequest | PreviewRequest
 

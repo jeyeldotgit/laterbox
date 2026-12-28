@@ -5,4 +5,8 @@ import '../../styles/style.css'
 import './preview.css'
 import Preview from './Preview'
 
-if (import.meta.env.DEV) createRoot(document.getElementById('root')).render(<Preview />)
+if (import.meta.env.DEV) {
+  const root = document.getElementById('root')
+  if (!root) throw new Error('Missing Phase 4 preview root element')
+  createRoot(root).render(<Preview />)
+}
