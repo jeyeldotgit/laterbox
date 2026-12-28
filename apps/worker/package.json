@@ -12,6 +12,7 @@
     "models": "node dist/models.js",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "test": "node --test tests/*.test.mjs",
+    "verify:smoke": "node tests/standalone-smoke.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
