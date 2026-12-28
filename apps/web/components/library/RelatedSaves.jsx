@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { resolveHit } from '../../utils/ai/sources.js'
-import { loadRelated } from '../../services/ai-related.js'
+import { loadRelated } from '../../services/ai-related'
 
 export default function RelatedSaves({ item, owner, profile, links, onOpen }) {
   const [result, setResult] = useState(null)

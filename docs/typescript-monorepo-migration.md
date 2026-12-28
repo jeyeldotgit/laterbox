@@ -19,7 +19,7 @@ Keep the existing browser paths `/api/preview`, `/api/search`, and `/api/ask`. V
 
 | Workspace | npm package | Source entry and output |
 | --- | --- | --- |
-| `apps/web` | `@laterbox/web` | `index.html` and `main.jsx` move together. Vite writes `apps/web/dist`. E4 types the browser entry point. |
+| `apps/web` | `@laterbox/web` | `index.html` loads `main.tsx`. Vite writes `apps/web/dist`. |
 | `apps/api` | `@laterbox/api` | `src/app.ts` exports the Fastify factory and `src/server.ts` starts the standalone process. Node runs `dist/server.js`. The Vercel handlers in root `api/` use the factory. |
 | `apps/worker` | `@laterbox/worker` | `src/main.ts` starts the queue and embedding listener using the factory in `src/index.ts`. Node runs `dist/main.js`. Model files live under `apps/worker/models/` for both source tooling and the compiled process. |
 | `packages/contracts` | `@laterbox/contracts` | `src/index.ts` exports boundary types and schemas. The package exposes built JavaScript and declarations from `dist/`. |

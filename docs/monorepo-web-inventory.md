@@ -6,7 +6,7 @@ This is the handoff for relocating the web app ([#18](https://github.com/jeyeldo
 
 | Current source | Workspace destination and compatibility |
 | --- | --- |
-| `index.html`, `main.jsx`, `App.tsx`, `routes.tsx` | Move together to the web workspace root so the HTML entry can still load `/main.jsx` until E4 types it. `App.tsx` sets up Supabase auth, the extension bridge, and the browser router. |
+| `index.html`, `main.tsx`, `App.tsx`, `routes.tsx` | These files live at the web workspace root. The HTML entry loads `/main.tsx`. `App.tsx` sets up Supabase auth, the extension bridge, and the browser router. |
 | `components/`, `pages/`, `hooks/`, `services/`, `styles/` | Preserve relative layout. The browser uses React, React DOM, React Router, Supabase JS, PDF.js, and the two Fontsource families. PDF previews use a dynamic module import and a `?url` worker asset. |
 | `utils/` | Move browser-consumed helpers with the app. Root API and worker modules and cross-app tests also use selected helpers. Keep existing import paths working through the rollout; B3 owns moving shared pure helpers to `@laterbox/library`. Coordinate with C before moving the API-only `utils/ai/privacy.js`. |
 | `dev/phase-4/` | Keep the prototype with the web source. It imports `../../styles/style.css` and mounts under Vite's development mode. Preserve `/dev/phase-4/` when running the workspace dev server. |
@@ -17,7 +17,7 @@ This is the handoff for relocating the web app ([#18](https://github.com/jeyeldo
 
 - Preserve `/`, `/auth`, `/login`, `/signup`, `/onboarding`, `/extension`, and `/capture`, plus `/box` and `/local` with `settings`, `favorites`, `archive` and `collections/:collectionId` nested beneath both. `/login` and `/signup` redirect to `/auth`. Auth redirects back to `${location.origin}/box` and the router sends unknown paths home.
 - The root `vercel.json` rewrite serves the SPA for direct loads under the declared route prefixes. Keep this behavior pending F2 and coordinate build output changes with deployment ownership. During E2, a workspace build must coexist with the existing root launch and Vercel build path.
-- Serve `public/manifest.webmanifest`, `public/share-worker.js`, `public/box.svg`, `public/mascot.svg`, and the 192- and 512-pixel icons at their existing URLs. `main.jsx` registers `/share-worker.js` and the manifest sets scope `/`. Its start URL is `/extension`; `/extension?quick=capture` and `/extension?quick=daily` continue to open the account or local library with the appropriate quick action.
+- Serve `public/manifest.webmanifest`, `public/share-worker.js`, `public/box.svg`, `public/mascot.svg`, and the 192- and 512-pixel icons at their existing URLs. `main.tsx` registers `/share-worker.js` and the manifest sets scope `/`. Its start URL is `/extension`. `/extension?quick=capture` and `/extension?quick=daily` continue to open the account or local library with the appropriate quick action.
 - The manifest shares multipart data via `POST /capture`. The service worker caches one draft under the `laterbox-shares` cache and returns a `303` to `/capture?share=…&time=…`. The capture page reads and removes the draft, checks its ten-minute lifetime, and can hand off to `/box` or `/local`. The extension uses `/capture?extension` and the app's `laterbox:capture` event. Preserve the cache name, route strings, readiness markers and events across the move.
 
 ## Build and environment handoffs

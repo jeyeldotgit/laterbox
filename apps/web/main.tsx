@@ -1,7 +1,23 @@
 import { createRoot } from 'react-dom/client'
 import App from './App'
 
-createRoot(document.getElementById('root')).render(<App />)
+interface InstallPromptEvent extends Event {
+  prompt(): Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
+}
+
+declare global {
+  interface Window {
+    laterboxInstall?: InstallPromptEvent | null
+  }
+
+  interface WindowEventMap {
+    beforeinstallprompt: InstallPromptEvent
+  }
+}
+
+const root = document.getElementById('root')
+if (!root) throw new Error('Missing Laterbox root element')
+createRoot(root).render(<App />)
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/share-worker.js').catch(() => {
