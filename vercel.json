@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build -w @laterbox/web",
+  "outputDirectory": "apps/web/dist",
   "rewrites": [
     {
       "source": "/:route(auth|login|signup|onboarding|extension|capture|box|local)/:path*",

@@ -12,6 +12,7 @@
     "dev:api": "npm run build:packages && npm run build -w @laterbox/api && node scripts/dev-api.js",
     "dev:worker": "npm run start -w laterbox-worker",
     "build": "vite build",
+    "vercel-build": "npm run build:packages && npm run build -w @laterbox/api",
     "preview": "vite preview",
     "build:extension": "node extension/build.js",
     "predev": "npm run build:packages && npm run build:extension",
