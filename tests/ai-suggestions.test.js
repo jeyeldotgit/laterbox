@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { runNextJob } from '../server/ai-worker.js'
+import { runNextJob } from '@laterbox/worker'
 import { createDatabase } from './fixtures/database.js'
 import { suggestions } from './fixtures/ai.js'
-import { createSuggestionHandler, validateSuggestions } from '../server/ai-suggestions.js'
+import { createSuggestionHandler, validateSuggestions } from '@laterbox/worker/handlers'
 
 test('provider can only select a known, eligible choice once', async () => {
   assert.deepEqual(validateSuggestions([

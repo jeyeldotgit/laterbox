@@ -8,11 +8,13 @@ Use Node 22.13+ with npm, curl and FFmpeg. Run from the repository root.
 
 ```sh
 npm ci
-npm run models -w laterbox-worker
+npm run build:packages
+npm run build -w @laterbox/worker
+npm run models -w @laterbox/worker
 npm run verify:phase4
 ```
 
-The models command downloads quantized Whisper Tiny English and MiniLM L6 v2 from Hugging Face and copies the English and Tagalog Tesseract data from npm packages. These files stay under the ignored `worker/models/` directory. The release command runs the test suite, TypeScript, the production build and real model verification. A temporary HTTP server on an ephemeral loopback port exercises the query routes, Supabase JS client and embedding endpoint. Synthetic sessions and storage fixtures replace hosted authentication and object storage. The database is an isolated PostgreSQL instance with pgvector. No configured Supabase project is contacted.
+The models command downloads quantized Whisper Tiny English and MiniLM L6 v2 and copies English and Tagalog Tesseract data into `apps/worker/models/`. Set `WORKER_MODEL_PATH` to reuse prepared model files. The release command runs workspace tests, typechecks, the production and extension builds, real model verification through Vite and Fastify, and a browser bundle check for worker dependencies and private configuration. The HTTP fixture uses temporary loopback ports, synthetic sessions and storage, and an isolated PostgreSQL instance with pgvector.
 
 For a quick run without model files, use `npm test`. If loopback is unavailable, `npm run verify -w laterbox-worker` still exercises the local models and SQL. The legacy worker is a temporary npm workspace and installs from the root lockfile.
 

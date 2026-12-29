@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildPassages, embeddingHandler, searchLibrary } from '../server/ai-search.js'
-import { searchItems } from '../utils/items.js'
+import { buildPassages, searchItems } from '@laterbox/library'
+import { embeddingHandler } from '@laterbox/worker/handlers'
+import { searchLibrary } from '../server/ai-search.js'
 import { createDatabase } from './fixtures/database.js'
 
 const vector = (axis = 0) => Array.from({ length: 384 }, (_, i) => Number(axis === i))
@@ -49,7 +50,7 @@ test('the embed handler scopes source reads and uses effective media text', asyn
   }
   const provider = { embed: async texts => texts.map(() => vector()) }
   const job = { ref: { table: 'items', id: 'photo' }, owner: 'me' }
-  const result = await embeddingHandler(db, provider)(job)
+  const result = await embeddingHandler(db, provider)(job, new AbortController().signal)
   assert.deepEqual(db.filters, { user_id: 'me', id: 'photo', archived: false })
   assert.deepEqual(result.passages, [{ excerpt: 'photo.png\ncorrected text', embedding: vector() }])
   await assert.rejects(searchLibrary(db, { embed: async () => [[0]] }, request), /Invalid search vectors/)

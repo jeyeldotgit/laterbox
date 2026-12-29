@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { visibleItems } from '../utils/items.js'
+import { visibleItems } from '@laterbox/library'
 
 const library = [
   { id: 'command', type: 'note', body: 'git log -S "a+b" -- src/main.js', tags: [] },

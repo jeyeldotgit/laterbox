@@ -22,7 +22,7 @@
     "pretest": "npm run build:packages && npm run build:runtime",
     "test": "node --test --test-concurrency=2 tests/*.test.js && npm run test --workspaces --if-present",
     "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
-    "verify:phase4": "npm test && npm run typecheck && npm run build && npm run verify -w laterbox-worker -- --http"
+    "verify:phase4": "npm test && npm run typecheck && npm run build && node tests/verify-workspaces.mjs && node tests/verify-browser-build.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

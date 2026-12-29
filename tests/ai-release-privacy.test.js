@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { makeAskApi, makeSearchApi } from '../server/search-api.js'
-import { searchItems } from '../utils/items.js'
+import { createApiApp } from '@laterbox/api'
+import { searchItems } from '@laterbox/library'
 import { createDatabase } from './fixtures/database.js'
 
 const alice = '11111111-1111-1111-1111-111111111111'
@@ -46,16 +46,16 @@ test('release: overlapping IDs, stale sources, outages and withdrawals stay isol
   let beforeValidation
   const connect = () => ({
     rpc(name, params) {
-      if (name === 'ai_processing_scope') return {
+      if (name === 'ai_processing_scope') return { abortSignal: () => ({
         async maybeSingle() { return { data: (await sql('select * from ai_processing_scope(null,null)'))[0] } },
-      }
-      if (name === 'ai_search') return sql('select * from ai_search($1,$2,$3,$4)', [
+      }) }
+      if (name === 'ai_search') return { abortSignal: () => sql('select * from ai_search($1,$2,$3,$4)', [
         JSON.stringify(params.query_embedding), params.section, params.collection_key, params.item_filter,
-      ]).then(data => ({ data }))
+      ]).then(data => ({ data })) }
       if (name === 'ai_answer_passages')
-        return sql('select * from ai_answer_passages($1)', [params.terms]).then(data => ({ data }))
+        return { abortSignal: () => sql('select * from ai_answer_passages($1)', [params.terms]).then(data => ({ data })) }
       assert.equal(name, 'ai_sources_current')
-      return validate(params)
+      return { abortSignal: () => validate(params) }
     },
   })
   async function validate({account, expected_version, refs}) {
@@ -64,27 +64,24 @@ test('release: overlapping IDs, stale sources, outages and withdrawals stay isol
   }
   let calls = 0
   let offline = false
-  const provider = { async embed() {
+  const app = createApiApp({ query: { connect, async embed() {
     calls++
     if (offline) throw new Error('provider unavailable')
-    return [vector]
-  } }
-  const ask = makeAskApi({}, connect, provider)
-  const search = makeSearchApi({}, connect, provider)
+    return vector
+  } } })
+  t.after(() => app.close())
+  const ask = 'ask'
+  const search = 'search'
   async function post(route, owner, status = 200, question = 'What should I bring to the review?') {
-    let response
-    await route({
-      method: 'POST', headers: { authorization: 'Bearer fixture' },
-      body: {owner, question, query: 'design', view: 'box', filter: 'All', consentVersion: 1},
-    }, {
-      writeHead(code, headers) {
-        assert.equal(headers['Cache-Control'], 'no-store')
-        assert.equal(code, status)
-      },
-      end(json) { response = JSON.parse(json) },
+    const response = await app.inject({
+      method: 'POST', url: '/api/' + route, headers: { authorization: 'Bearer fixture' },
+      payload: { owner, question, query: 'design', view: 'box', filter: 'All', consentVersion: 1 },
     })
-    if (status !== 200) assert.deepEqual(response, route === ask ? {answer:null} : {hits:[]})
-    return response
+    assert.equal(response.headers['cache-control'], 'no-store')
+    assert.equal(response.statusCode, status)
+    const result = response.json()
+    if (status !== 200) assert.deepEqual(result, route === ask ? { answer: null } : { hits: [] })
+    return result
   }
   const related = id => sql("select * from ai_related($1,'items',$2)", [id,image])
   const suggestions = id => sql("select * from ai_suggestions('items',$1,$2)", [image,id])

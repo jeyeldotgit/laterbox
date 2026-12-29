@@ -4,14 +4,15 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
-import { makeAskApi, makeSearchApi, readBody } from '../../server/search-api.js'
-import { embeddingEndpoint } from '../../worker/query.js'
+import { fileURLToPath } from 'node:url'
+import { createApiApp } from '@laterbox/api'
+import { embeddingEndpoint } from '@laterbox/worker'
+import { createServer as createViteServer } from 'vite'
 
 export async function verifyHttp(db, provider, owner, other) {
   const secret = randomUUID()
   const credentials = new Map([[owner, randomUUID()], [other, randomUUID()]])
   const embed = embeddingEndpoint(provider, secret)
-  const routes = new Map()
   let offline = false
   let calls = 0
 
@@ -32,12 +33,13 @@ export async function verifyHttp(db, provider, owner, other) {
         if (offline) return res.writeHead(503).end()
         return await embed(req, res)
       }
-      if (routes.has(req.url)) return await routes.get(req.url)(req, res)
       const name = req.url.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1]
       if (!Object.hasOwn(rpc, name)) return res.writeHead(404).end()
       const account = [...credentials].find(([,token]) => req.headers.authorization === 'Bearer ' + token)?.[0]
       if (!account) return res.writeHead(401).end()
-      const [query, args] = rpc[name](await readBody(req, 65536))
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const [query, args] = rpc[name](JSON.parse(Buffer.concat(chunks).toString('utf8')))
       const rows = await db.transaction(async tx => {
         await tx.query("select set_config('app.uid',$1,true)", [account])
         return (await tx.query(query,args)).rows
@@ -51,14 +53,30 @@ export async function verifyHttp(db, provider, owner, other) {
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
+  const upstream = 'http://127.0.0.1:' + server.address().port
+  const api = createApiApp({ config: {
+    host: '127.0.0.1', port: 0,
+    supabaseUrl: upstream, supabasePublishableKey: 'fixture',
+    embedUrl: upstream + '/embed', embedSecret: secret,
+  } })
+  const previousTarget = process.env.LATERBOX_API_ORIGIN
+  let web
   try {
-    const url = 'http://127.0.0.1:' + server.address().port
-    const config = {
-      VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: 'fixture',
-      AI_EMBED_URL: url + '/embed', AI_EMBED_SECRET: secret,
-    }
-    routes.set('/api/search', makeSearchApi(config))
-    routes.set('/api/ask', makeAskApi(config))
+    process.env.LATERBOX_API_ORIGIN = await api.listen({ host: '127.0.0.1', port: 0 })
+    web = await createViteServer({
+      configFile: fileURLToPath(new URL('../../vite.config.js', import.meta.url)),
+      logLevel: 'error', server: { host: '127.0.0.1', port: 0 },
+    })
+    await web.listen()
+    const url = 'http://127.0.0.1:' + web.httpServer.address().port
+    const capture = await fetch(url + '/capture?extension', { headers: { accept: 'text/html' } })
+    assert.equal(capture.status, 200)
+    assert.match(await capture.text(), /id="root"/)
+    const preview = await fetch(url + '/api/preview', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
+    })
+    assert.equal(preview.status, 422)
+    assert.deepEqual(await preview.json(), {})
     async function post(path, body, status, account = owner) {
       const response = await fetch(url + '/api/' + path, {
         method: 'POST', signal: AbortSignal.timeout(15000),
@@ -83,8 +101,12 @@ export async function verifyHttp(db, provider, owner, other) {
     assert.deepEqual(await post('ask', ask, 503), { answer: null })
     offline = false
     assert.equal((await post('ask', { question: 'Who booked the room?' }, 200)).answer.status, 'missing')
-    console.log('HTTP passed: scoped search, citations, account mismatch, outage and recovery.')
+    console.log('Same-origin Vite → Fastify → worker HTTP passed: scoped search, citations, account mismatch, outage and recovery.')
   } finally {
+    if (previousTarget === undefined) delete process.env.LATERBOX_API_ORIGIN
+    else process.env.LATERBOX_API_ORIGIN = previousTarget
+    await web?.close()
+    await api.close()
     server.close()
     server.closeAllConnections()
   }

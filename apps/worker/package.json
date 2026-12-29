@@ -4,8 +4,22 @@
   "private": true,
   "type": "module",
   "exports": {
-    "types": "./dist/index.d.ts",
-    "default": "./dist/index.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./handlers": {
+      "types": "./dist/handlers.d.ts",
+      "default": "./dist/handlers.js"
+    },
+    "./local-provider": {
+      "types": "./dist/local-provider.d.ts",
+      "default": "./dist/local-provider.js"
+    },
+    "./model-files": {
+      "types": "./dist/model-files.d.ts",
+      "default": "./dist/model-files.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
