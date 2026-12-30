@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { extract } from '../server/metadata.js'
-import handler from '../api/preview.js'
+import { extract, previewHandler } from '../server/metadata.js'
 import { coverSource, videoThumbnail } from '../utils/linkPreview.js'
 
 const page = 'https://example.com/post'
@@ -33,11 +32,11 @@ test('YouTube thumbnails work for watch, short and shared links only on recogniz
   assert.equal(videoThumbnail('https://youtu.be/no'), undefined)
 })
 
-test('deployed preview handler rejects private destinations with parsed and raw bodies', async () => {
+test('legacy preview handler rejects private destinations with parsed and raw bodies', async () => {
   const input = { url: 'http://127.0.0.1/' }
   for (const body of [input, JSON.stringify(input)]) {
     const res = { setHeader() {}, end(value) { this.value = value } }
-    await handler({ method: 'POST', headers: { 'content-type': 'application/json' }, body }, res)
+    await previewHandler({ method: 'POST', headers: { 'content-type': 'application/json' }, body }, res)
     assert.equal(res.statusCode, 422)
     assert.equal(res.value, '{}')
   }

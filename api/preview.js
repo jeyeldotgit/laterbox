@@ -1,1 +1,1 @@
-export { previewHandler as default } from '../server/metadata.js'
+export { default } from '../apps/api/vercel.js'

@@ -1,0 +1,15 @@
+# Only send the worker, shared workspace sources, and root build manifests.
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!tsconfig.node.json
+!apps/worker/package.json
+!apps/worker/tsconfig.json
+!apps/worker/src/**/*.ts
+!packages/contracts/package.json
+!packages/contracts/tsconfig.json
+!packages/contracts/src/**/*.ts
+!packages/library/package.json
+!packages/library/tsconfig.json
+!packages/library/src/**/*.ts

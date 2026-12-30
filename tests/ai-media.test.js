@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
-import { mediaHandlers } from '../server/ai-media.js'
-import { matches } from '../utils/items.js'
+import { mediaHandlers } from '@laterbox/worker/handlers'
+import { matches } from '@laterbox/library'
 import { createDatabase } from './fixtures/database.js'
 import { media } from './fixtures/ai.js'
 

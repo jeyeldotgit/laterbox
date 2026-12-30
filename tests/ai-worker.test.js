@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { runNextJob } from '../server/ai-worker.js'
+import { runNextJob } from '@laterbox/worker'
 import { createDatabase } from './fixtures/database.js'
 import { fakeProvider, extraction } from './fixtures/ai.js'
 
@@ -88,7 +88,10 @@ test('private queue handles opt-in, retries, edits and stale leases', async (t) 
 test('a revoked lease never reaches a provider', async () => {
   const client = {
     async rpc(name) {
-      if (name === 'claim_ai_job') return { data: { operation: 'ocr', id: 'job', lease: 'lease' } }
+      if (name === 'claim_ai_job') return { data: {
+        operation: 'ocr', id: 'job', lease: 'lease', owner: 'fixture-owner', state: 'running',
+        ref: { table: 'items', id: 'fixture-item', revision: 'fixture-revision' },
+      } }
       assert.equal(name, 'ai_job_current')
       return { data: false }
     },

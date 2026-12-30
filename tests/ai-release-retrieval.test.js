@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { embeddingHandler, searchLibrary } from '../server/ai-search.js'
-import { searchItems } from '../utils/items.js'
+import { embeddingHandler } from '@laterbox/worker/handlers'
+import { createApiApp } from '@laterbox/api'
+import { searchItems } from '@laterbox/library'
 import { resolveHit } from '../utils/ai/sources.js'
 import { createDatabase } from './fixtures/database.js'
 
@@ -61,7 +62,7 @@ test('I2 · corrections and deletions invalidate hybrid search and related saves
     await db.exec('set role service_role')
     for (let i = 0; i < count; i++) {
       const [{ job }] = await sql("select claim_ai_job(array['embed']) as job")
-      const { passages } = await embed(job)
+      const { passages } = await embed(job, new AbortController().signal)
       const [{ ok }] = await sql('select finish_embed_job($1,$2,$3) as ok',
         [job.id, job.lease, JSON.stringify(passages)])
       assert.equal(ok, true)
@@ -69,7 +70,30 @@ test('I2 · corrections and deletions invalidate hybrid search and related saves
     await db.exec('set role authenticated')
   }
 
-  const search = query => searchLibrary(client, provider, { query, view: 'box', filter: 'All' })
+  const app = createApiApp({ query: {
+    connect: () => ({ rpc(name, params) {
+      if (name === 'ai_processing_scope') return { abortSignal: () => ({
+        async maybeSingle() { return { data: (await sql('select * from ai_processing_scope(null,null)'))[0] } },
+      }) }
+      if (name === 'ai_sources_current') return { abortSignal: async () => {
+        const [{ ok }] = await sql('select ai_sources_current($1,$2,$3) as ok', [
+          params.account, params.expected_version, JSON.stringify(params.refs),
+        ])
+        return { data: ok }
+      } }
+      return { abortSignal: () => client.rpc(name, params) }
+    } }),
+    embed: async query => (await provider.embed([query]))[0],
+  } })
+  t.after(() => app.close())
+  async function search(query) {
+    const response = await app.inject({
+      method: 'POST', url: '/api/search', headers: { authorization: 'Bearer fixture' },
+      payload: { owner, consentVersion: 1, query, view: 'box', filter: 'All' },
+    })
+    assert.equal(response.statusCode, 200)
+    return response.json().hits
+  }
   const related = id => sql("select * from ai_related(auth.uid(),'items',$1)", [id])
   const links = () => sql(`select i.*, to_jsonb(m) as media, coalesce(m."correctedText",m.text) as "extractedText"
     from items i left join ai_media_page(auth.uid()) m on m.id=i.id::text`)
