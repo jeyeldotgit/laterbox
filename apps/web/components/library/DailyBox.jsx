@@ -3,9 +3,8 @@ import { dailyPicks, hidePick, pickId } from '../../utils/dailyBox'
 import { itemTitle } from '../../utils/items'
 import Icon from '../Icon'
 import CardReader from './CardReader'
-import WebsitePreview from './WebsitePreview'
 import TimeCapsule from './TimeCapsule'
-import '../../styles/daily-box.css'
+import { displayTime, saveReminder } from './Reminders'
 
 function readHidden(key) {
   try {
@@ -15,116 +14,131 @@ function readHidden(key) {
   }
 }
 
-function Pick({ item, kind, open, markOpened, hide, busy, view }) {
-  const title = itemTitle(item) || item.type
-  const due = kind === 'due'
-  return (
-    <li className={'daily-' + kind}>
-      {item.url && (
-        <span className="daily-cover">
-          <WebsitePreview key={item.url} url={item.url} meta={item.meta} compact />
-        </span>
-      )}
-      <div className="daily-caption">
-        {kind === 'capsule' ? (
-          <TimeCapsule item={item} />
-        ) : due ? (
-          <><Icon name="bell" /> Due now</>
-        ) : (
-          <>
-            {!item.url && <Icon name={item.type} />}
-            Saved {new Date(item.created_at).toLocaleDateString(undefined, {
-              month: 'short', day: 'numeric', year: 'numeric',
-            })}
-          </>
-        )}
-      </div>
-      {item.url ? (
-        <a
-          className="daily-title"
-          href={item.url}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(e) => markOpened(item, e)}
-          onAuxClick={(e) => markOpened(item, e)}
-          title={title}
-        >
-          {title}
-        </a>
-      ) : (
-        <button className="daily-title" title={title} onClick={() => view(item)}>
-          {title}
-        </button>
-      )}
-      {due && (
-        <button className="daily-snooze" disabled={busy} onClick={() => open('reminder', item)}>
-          Snooze
-        </button>
-      )}
-      <button
-        className="daily-hide"
-        aria-label={'Hide ' + title + ' from Daily Box for a week'}
-        title={due ? 'Hide this pick for a week. The reminder stays in Due now.' : 'Hide for a week'}
-        onClick={() => hide(item)}
-      >
-        <Icon name="close" />
-      </button>
-    </li>
+function Caption({ item, kind, reminders }) {
+  if (reminders) return (
+    <>
+      {kind === 'due' && 'Due now · '}
+      <time dateTime={item.reminder_at}>{displayTime(item.reminder_at)}</time>
+    </>
   )
+  if (kind === 'capsule') return <TimeCapsule item={item} />
+  if (kind === 'due') return 'Due now'
+  return <>Saved {new Date(item.created_at).toLocaleDateString(undefined, {
+    month: 'short', day: 'numeric', year: 'numeric',
+  })}</>
 }
 
-export default function DailyBox({ links, user, open, markOpened, busy, now, showEmpty }) {
+export default function DailyBox({ links, user, open, markOpened, busy, now, reminders, change }) {
   const key = 'laterbox:daily:hidden:' + (user?.id || 'local')
   const [hidden, setHidden] = useState(() => readHidden(key))
-  const [collapsed, setCollapsed] = useState(false)
+  const [lastHidden, setLastHidden] = useState(null)
+  const [expanded, setExpanded] = useState(null)
   const [reader, setReader] = useState(null)
   useEffect(() => {
     function sync(event) {
-      if (event.key === key || event.key === null) setHidden(readHidden(key))
+      if (event.key === key || event.key === null) {
+        setHidden(readHidden(key))
+        setLastHidden(null)
+      }
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [key])
 
-  function hide(item) {
-    const next = hidePick(hidden, item, now)
+  function updateHidden(next, id) {
     setHidden(next)
+    setLastHidden(id)
+    setExpanded(null)
     try {
       localStorage.setItem(key, JSON.stringify(next))
     } catch {
       // Keep the dismissal for this session even if device storage is full.
     }
   }
+
   function view(item) {
     if (['note', 'image', 'pdf'].includes(item.type) || item.media) setReader(item)
     else open('link', item)
   }
-  const picks = dailyPicks(links, now, hidden)
-  if (!picks.length && !showEmpty && !reader) return null
+
+  const picks = reminders ? links
+    .filter(item => item.reminder_at)
+    .sort((a, b) => Date.parse(a.reminder_at) - Date.parse(b.reminder_at))
+    .map(item => ({ item, kind: Date.parse(item.reminder_at) <= now ? 'due' : 'scheduled' }))
+    : dailyPicks(links, now, hidden)
+
   return (
-    <section id="daily-box" tabIndex={-1} className="daily-box" aria-label="Daily Box">
-      <button className="daily-toggle" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
-        <Icon name="sun" /> Daily Box
-        <Icon name={collapsed ? 'next' : 'down'} />
-      </button>
-      {!collapsed && (picks.length ? (
-        <ul>
-          {picks.map((pick) => (
-            <Pick key={pickId(pick.item)} {...pick} {...{ open, markOpened, hide, busy, view }} />
-          ))}
-        </ul>
-      ) : (
-        <p>No picks right now. Check back tomorrow or when a reminder is due.</p>
-      ))}
-      {reader && (
-        <CardReader
-          item={reader}
-          owner={user?.id}
-          edit={() => open('link', reader)}
-          close={() => setReader(null)}
-          initialPage={1}
-        />
+    <>
+      {!picks.length && (
+        <p className="revisit-message">
+          {reminders ? 'No reminders scheduled.' : 'No picks right now. Check back tomorrow or when a reminder is due.'}
+        </p>
       )}
-    </section>
+      <ul className="revisit-list">
+        {picks.map(({ item, kind }) => {
+          const id = pickId(item)
+          const title = itemTitle(item) || item.type
+          const due = kind === 'due'
+          const excerpt = item.notes || item.body || item.meta?.description
+          return (
+            <li key={id}>
+              <button className="revisit-row" aria-expanded={expanded === id}
+                onClick={() => setExpanded(expanded === id ? null : id)}>
+                <span className={'revisit-icon ' + kind}>
+                  <Icon name={item.reminder_at ? 'bell' : kind === 'capsule' ? 'restore' : item.url ? 'book' : item.type} />
+                </span>
+                <span className="revisit-copy">
+                  <strong>{title}</strong>
+                  <small>
+                    <Caption {...{ item, kind, reminders }} />
+                    {' · '}{item.url ? new URL(item.url).hostname : item.type}
+                  </small>
+                </span>
+                <Icon name="down" />
+              </button>
+              {expanded === id && (
+                <div className="revisit-detail">
+                  {excerpt && excerpt !== title && <p className="line-clamp-3">{excerpt}</p>}
+                  <div className="revisit-actions">
+                    {item.url ? (
+                      <a href={item.url} target="_blank" rel="noreferrer"
+                        onClick={e => markOpened(item, e)} onAuxClick={e => markOpened(item, e)}>
+                        Open link <Icon name="arrow" />
+                      </a>
+                    ) : <button onClick={() => view(item)}>Open {item.type}</button>}
+                    {due && (
+                      <button className="revisit-primary" disabled={busy}
+                        onClick={() => saveReminder(change, item, null)}>
+                        <Icon name="check" /> Done
+                      </button>
+                    )}
+                    <button disabled={busy} onClick={() => open('reminder', item)}>
+                      {due ? 'Snooze' : reminders ? 'Reschedule' : 'Set reminder'}
+                    </button>
+                    {!reminders && (
+                      <button onClick={() => updateHidden(hidePick(hidden, item, now), id)}>
+                        Hide for a week
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {lastHidden && (
+        <div className="revisit-actions revisit-message" role="status">
+          Hidden for a week. {hidden[lastHidden]?.reminder && 'Reminder still active.'}
+          <button onClick={() => {
+            const next = { ...hidden }
+            delete next[lastHidden]
+            updateHidden(next, null)
+          }}>Undo</button>
+        </div>
+      )}
+      {reader && <CardReader item={reader} owner={user?.id} edit={() => open('link', reader)}
+        close={() => setReader(null)} initialPage={1} />}
+    </>
   )
 }

@@ -1,92 +1,129 @@
-.daily-box {
-  margin-top: 24px;
-  border: 2px solid;
-  border-radius: 16px;
-  background: var(--paper, #fffdf7);
-  box-shadow: 3px 4px var(--ink);
+.revisit {
   container-type: inline-size;
+  margin-top: 24px;
+  --face: var(--paper, #fffdf7);
+  --tone: var(--text, var(--ink));
+  --edge: var(--ink);
+  --divider: color-mix(in srgb, currentColor 16%, transparent);
 }
-.library .daily-toggle {
-  width: 100%;
-  padding: 12px 16px;
-  font-weight: 800;
-}
-.daily-toggle svg:first-child { fill: #ffca38 }
-.daily-toggle svg:last-child { margin-left: auto }
-.daily-box > p { padding: 0 16px 12px; font-size: 14px }
-.daily-box ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
-  gap: 10px;
-  padding: 0 12px 12px;
-}
-.daily-box li {
-  display: grid;
-  gap: 4px 8px;
-  align-content: center;
-  grid-template-columns: minmax(0, 1fr) auto;
-  position: relative;
-  border: 1.5px solid;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #e6f8ad;
-  color: var(--ink);
-}
-.daily-box .daily-due { background: #ffe48b }
-.daily-box .daily-capsule { background: #d5d3ff }
-.daily-caption {
+[data-theme='dark'] .revisit { --edge: #060504 }
+.revisit-nav, .revisit-heading, .revisit-footer, .revisit-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
-  grid-column: 1 / -1;
-  font-size: 12px;
-  font-weight: 600;
-  padding-right: 24px;
-  min-height: 18px;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 14px;
 }
-.daily-caption svg, .daily-hide svg { width: 16px; height: 16px }
-.library .daily-box .daily-title {
+.revisit-nav button {
+  padding: 8px 16px;
+  border: 2px solid;
+  border-radius: 30px;
+  font-weight: 750;
+}
+.library .revisit-nav button[aria-pressed='true'],
+.library .revisit-actions .revisit-primary {
+  color: var(--ink);
+  background: var(--lime);
+  box-shadow: 2px 2px var(--ink);
+}
+.revisit-nav svg, .revisit-footer svg, .revisit-actions svg { width: 18px; height: 18px }
+.revisit-nav span {
+  background: #ffe48b;
+  color: var(--ink);
+  border-radius: 20px;
+  min-width: 20px;
+  font-size: 13px;
+}
+.revisit-heading, .revisit-footer { justify-content: space-between }
+.revisit-heading { margin: 24px 0 15px }
+.revisit-heading h2 { margin: 0; font-size: clamp(32px, 5cqw, 44px) }
+.revisit-heading span, .revisit-copy small {
   display: block;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: .76;
+}
+.revisit-sheet {
+  background: var(--face);
+  border: 2px solid var(--edge);
+  box-shadow: 3px 4px var(--edge);
+  border-radius: 16px;
+  padding: 0 22px;
+}
+.revisit-list li + li, .organize-save + .organize-save { border-top: 1px solid var(--divider) }
+.library .revisit-row, .organize-save {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+  padding: 18px 0;
   text-align: left;
-  font-size: 16px;
-  line-height: 1.45;
-  font-weight: 800;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
 }
-.library .daily-box :is(button, a):not(.daily-toggle):hover {
-  text-decoration: underline;
-  color: #233bbb;
-}
-.daily-title::after { content: ''; position: absolute; inset: 0 }
-.daily-snooze { position: relative; text-decoration: underline; font-size: 13px }
-.daily-hide {
-  position: absolute;
-  right: 2px;
-  top: 1px;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-.daily-hide:hover { background: #17141212 }
-@container (max-width: 740px) {
-  .daily-box ul { grid-template-columns: 1fr; gap: 6px }
-  .daily-box li { padding-block: 7px; row-gap: 1px }
-}
-.daily-box li:has(.daily-cover) { padding-left: 64px }
-.daily-cover {
-  position: absolute;
-  top: 50%;
-  left: 9px;
-  transform: translateY(-50%);
+.revisit-row[aria-expanded='true'] > svg { transform: rotate(180deg) }
+.revisit-icon {
   display: grid;
   place-items: center;
+  flex: none;
   width: 46px;
-  height: 42px;
-  background: #fffdf8;
-  overflow: hidden;
-  border: 1px solid var(--ink);
-  border-radius: 8px;
+  height: 46px;
+  border: 1.7px solid;
+  border-radius: 12px;
+  color: var(--ink);
+  background: #e6f8ad;
 }
-.daily-cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover }
+.revisit-icon.due { background: #ffe48b }
+.revisit-icon.capsule { background: #d5d3ff }
+.revisit-icon.scheduled, .organize-save .revisit-icon { background: #b9c4ff }
+.revisit-copy { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.revisit-copy > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 17px;
+  letter-spacing: -.025em;
+  font-weight: 750;
+}
+.revisit-copy small { margin-top: 3px }
+.revisit-detail {
+  padding: 0 0 16px 62px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  white-space: pre-line;
+}
+.revisit-detail p { margin-bottom: 10px }
+.revisit-actions { gap: 8px 18px }
+.revisit-actions a, .revisit-actions button, .revisit-footer button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  gap: 6px;
+  font-weight: 700;
+}
+.revisit-actions a, .revisit-message a { text-decoration: underline; text-underline-offset: 3px }
+.revisit-actions a:hover, .revisit-message a:hover { color: var(--blue) }
+.revisit-actions .revisit-primary { border: 2px solid; border-radius: 11px; padding: 6px 12px }
+.revisit-actions button:disabled { opacity: .55; cursor: default }
+.revisit-message { padding: 18px 0; font-size: 14px }
+.revisit-footer { margin-top: 12px }
+.organize-save ~ .revisit-message { display: none }
+.organize-save .revisit-actions { margin-top: 6px }
+.organize-save .revisit-actions span { flex: 1 1 140px }
+@container (max-width: 625px) {
+  .revisit-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .library .revisit-nav button { padding: 9px 2px; font-size: 13px; gap: 5px }
+  .revisit-sheet { padding: 0 13px }
+  .library .revisit-row, .organize-save { gap: 9px; padding: 14px 0 }
+  .revisit-icon { width: 37px; height: 39px }
+  .revisit-copy > strong { font-size: 15px }
+  .revisit-copy small { font-size: 12px }
+  .revisit-detail { padding-left: 0 }
+  .revisit-footer { font-size: 13px; gap: 4px }
+}
+@media (pointer: coarse) {
+  .revisit-nav button, .revisit-actions :is(a, button), .revisit-footer button { min-height: 44px }
+}
+@container (max-width: 480px) {
+  .organize-save { align-items: flex-start }
+  .organize-save .revisit-actions span { flex-basis: 100% }
+}

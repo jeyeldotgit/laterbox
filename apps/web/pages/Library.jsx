@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useOutletContext, useLocation } from 'react-router'
 import Icon from '../components/Icon'
 import Revisit from '../components/library/Revisit'
-import AskMyBox from '../components/library/AskMyBox'
 import BookmarkCard from '../components/library/BookmarkCard'
 import { CollectionIcon } from '../components/library/Navigation'
 import { useSemanticSearch } from '../hooks/useSemanticSearch'
@@ -96,7 +95,7 @@ function LibraryView({
           </button>
         </div>
       </div>
-      {view === 'box' && <Revisit {...{ user, links, open, busy, change, markOpened }} />}
+      {view === 'box' && <Revisit links={section} {...{ user, profile, open, busy, change, markOpened }} />}
       {section.length ? (
         <>
           <div className="tools">
@@ -154,10 +153,6 @@ function LibraryView({
               </select>
             </label>
           </div>
-          {view === 'box' && user && profile.ai_processing && (
-            <AskMyBox key={user.id + '/' + profile.ai_consent_version}
-              owner={user.id} consentVersion={profile.ai_consent_version} links={links} open={open} />
-          )}
           <div role="status" className="text-sm">
             {semantic.pending && 'Looking for related matches…'}
             {semantic.changed && 'A save changed during search. Showing keyword matches.'}

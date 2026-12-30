@@ -10,7 +10,6 @@ export default function AskMyBox({ owner, consentVersion, links, open }) {
   const [result, setResult] = useState(null)
   const [citation, setCitation] = useState(null)
   const active = useRef(null)
-  const input = useRef(null)
   useEffect(() => () => active.current?.abort(), [])
 
   const outdated = !!result?.claims && !answerIsCurrent(links, result)
@@ -45,15 +44,11 @@ export default function AskMyBox({ owner, consentVersion, links, open }) {
   }
 
   return (
-    <details className="ask-box" onToggle={event => {
-      if (event.currentTarget.open) input.current?.focus()
-      else reset()
-    }}>
-      <summary><Icon name="box" /> Ask My Box <Icon name="down" /></summary>
+    <div className="ask-box">
       <form onSubmit={submit}>
         <label htmlFor="box-question">Find an answer in your active saves</label>
         <div>
-          <input id="box-question" ref={input} maxLength={512} value={question}
+          <input id="box-question" autoFocus maxLength={512} value={question}
             placeholder="What should I bring to the review?"
             onChange={event => { reset(); setQuestion(event.target.value) }} />
           <button disabled={!question.trim() || result?.status === 'loading'} type="submit">
@@ -63,7 +58,7 @@ export default function AskMyBox({ owner, consentVersion, links, open }) {
       </form>
       <div role="status" aria-live="polite" className="box-answer">
         {result?.status === 'loading' && 'Checking your saves…'}
-        {result?.status === 'unavailable' && 'Answers are unavailable. Try keyword search above.'}
+        {result?.status === 'unavailable' && 'Answers are unavailable. Try keyword search below.'}
         {result?.status === 'missing' && 'I couldn’t find enough evidence in your indexed saves.'}
         {(outdated || result?.status === 'changed') && 'A source changed. Ask again for an updated answer.'}
         {!outdated && result?.status === 'conflicting' && <strong>Your saves disagree. Check these sources.</strong>}
@@ -80,6 +75,6 @@ export default function AskMyBox({ owner, consentVersion, links, open }) {
       </div>
       {source && <CardReader item={source} owner={owner} initialPage={1} close={() => setCitation(null)}
         edit={() => open('link', source)} />}
-    </details>
+    </div>
   )
 }

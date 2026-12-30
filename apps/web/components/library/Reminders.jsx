@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { itemTitle } from '../../utils/items'
-import { dueReminders, localInput, parseLocal, tomorrow, weekend } from '../../utils/reminders'
+import { localInput, parseLocal, tomorrow, weekend } from '../../utils/reminders'
 import Icon from '../Icon'
 import '../../styles/reminders.css'
 
-function displayTime(date) {
+export function displayTime(date) {
   return new Date(date).toLocaleString(undefined, {
     weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
     hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   })
 }
 
-function saveReminder(change, item, date) {
+export function saveReminder(change, item, date) {
   return change(item.url ? 'bookmarks' : 'items', 'update', item, {
     reminder_at: date?.toISOString() ?? null,
   })
@@ -88,41 +88,5 @@ export function ReminderForm({ item, user, change, busy, close }) {
         )}
       </div>
     </form>
-  )
-}
-
-export function DueReminders({ links, now, open, change, busy, markOpened }) {
-  const [collapsed, setCollapsed] = useState(true)
-  const due = dueReminders(links, now)
-  if (!due.length) return null
-  return (
-    <section className="reminders" aria-label="Due reminders">
-      <button aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
-        <Icon name="bell" /> Due now ({due.length}) <Icon name={collapsed ? 'next' : 'down'} />
-      </button>
-      {!collapsed && (
-        <ul>
-          {due.map((item) => {
-            const title = itemTitle(item) || item.type
-            return (
-              <li key={item.type + item.id}>
-                <div>
-                  {item.url ? (
-                    <a href={item.url} target="_blank" rel="noreferrer" onClick={(e) => markOpened(item, e)}>
-                      {title}
-                    </a>
-                  ) : (
-                    <button onClick={() => open('link', item)}>{title}</button>
-                  )}
-                  <time dateTime={item.reminder_at}>{displayTime(item.reminder_at)}</time>
-                </div>
-                <button disabled={busy} onClick={() => open('reminder', item)}>Snooze</button>
-                <button disabled={busy} onClick={() => saveReminder(change, item, null)}>Dismiss</button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </section>
   )
 }
